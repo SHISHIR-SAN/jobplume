@@ -14,8 +14,8 @@ so the shared Tavily quota never collides with the other app.
 | Groq (LLM) | free tier RPM/RPD | 20–40 calls/day (tailoring) | moderate |
 | **Jooble** | 100 req/day | **100/day**, matrixed | 0 |
 | **Tavily** | 1,000/month **shared** | **250/month** | 750 for other app |
-| Findwork | small monthly | ~50/day | — |
-| JobSpy | none, but rate-limited | ~30 scrapes/day | — |
+| Findwork | small monthly | 4 queries/run (~120/month) | — |
+| JobSpy | none, but rate-limited | 6 queries/run, Indeed + Google in CI | — |
 
 ## Tavily budget rules
 

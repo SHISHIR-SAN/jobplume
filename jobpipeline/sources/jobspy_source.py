@@ -6,6 +6,7 @@ package is missing, and per-site failures never fail the whole run.
 """
 from __future__ import annotations
 
+import os
 from datetime import date
 
 from jobpipeline.models import Job
@@ -19,8 +20,25 @@ except Exception:  # noqa: BLE001
 
 from jobpipeline.sources.jooble import SEARCH_PHRASES
 
-SITES = ["linkedin", "indeed", "google"]
+# LinkedIn rate-limits datacenter IPs hard (HTTP 429, ~90 s of retries per
+# query), which turns a 6-query run into a 30-minute one. Default to the sites
+# that survive CI; opt LinkedIn back in explicitly when running locally:
+#   JSP_JOPSPY_SITES=linkedin,indeed,google
+DEFAULT_SITES = "indeed,google"
 LOCATIONS = ["India", ""]
+
+
+def _sites() -> list[str]:
+    raw = os.environ.get("JSP_JOPSPY_SITES", DEFAULT_SITES)
+    return [s.strip().lower() for s in raw.split(",") if s.strip()]
+
+
+def _results_per_query() -> int:
+    try:
+        return max(1, int(os.environ.get("JSP_JOPSPY_RESULTS", "15")))
+    except ValueError:
+        return 15
+
 PERIOD = {"yearly": "year", "monthly": "month", "weekly": "week",
           "daily": "day", "hourly": "hour"}
 
@@ -63,13 +81,21 @@ class JobSpySource(Source):
         if not budget:
             budget = int(criteria.sources.get("budgets", {}).get(
                 "jobspy_per_run", self.budget_default))
-        queries = self._queries(criteria)[:int(budget)]
+        # Hard cap even when stored criteria still carry the old 20-query
+        # budget: each query is a full 2-site scrape, and a 429 storm is worse
+        # than a smaller sample.
+        try:
+            cap = max(1, int(os.environ.get("JSP_JOPSPY_MAX_QUERIES", "6")))
+        except ValueError:
+            cap = 6
+        budget = min(int(budget), cap)
+        queries = self._queries(criteria)[:budget]
         out: list[Job] = []
         for term, location in queries:
             try:
                 df = _scrape(
-                    site_name=SITES, search_term=term, location=location,
-                    results_wanted=self.results_per_query, hours_old=72,
+                    site_name=_sites(), search_term=term, location=location,
+                    results_wanted=_results_per_query(), hours_old=72,
                     is_remote=True, linkedin_fetch_description=False, verbose=0,
                 )
             except Exception as e:  # noqa: BLE001

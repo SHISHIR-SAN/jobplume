@@ -54,8 +54,15 @@ jobs:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
           JOOBLE_API_KEY: ${{ secrets.JOOBLE_API_KEY }}
+          # Canonical name; FINDWORK_API is accepted for older setups.
+          FINDWORK_API_KEY: ${{ secrets.FINDWORK_API_KEY }}
+          FINDWORK_API: ${{ secrets.FINDWORK_API }}
           TURSO_URL: ${{ secrets.TURSO_URL }}
           TURSO_TOKEN: ${{ secrets.TURSO_TOKEN }}
+          # LinkedIn 429s hard on datacenter IPs; keep CI on Indeed + Google.
+          JSP_JOPSPY_SITES: indeed,google
+          JSP_JOPSPY_MAX_QUERIES: "6"
+          JSP_JOPSPY_RESULTS: "15"
         run: |
           if [ "${{ inputs.dry_run }}" = "true" ]; then
             python -m jobpipeline.run --once --dry-run

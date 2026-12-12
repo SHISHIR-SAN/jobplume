@@ -30,6 +30,7 @@ it only calls same-origin `/api/*`, and the Pages Functions hold the keys.
 | `TELEGRAM_BOT_TOKEN` | Actions | for digest | push-only digest |
 | `TELEGRAM_CHAT_ID` | Actions | for digest | destination chat |
 | `JOOBLE_API_KEY` | Actions | no | Jooble; source self-disables without it |
+| `FINDWORK_API_KEY` | Actions | no | Findwork (`FINDWORK_API` alias accepted) |
 | `GITHUB_REPO` | Pages | for Scan now | `<owner>/<repo>` |
 | `GITHUB_DISPATCH_TOKEN` | Pages | for Scan now | fine-grained PAT, **Actions: write**, this repo only |
 | `ACCESS_TEAM_DOMAIN` | Pages | yes | `<team>.cloudflareaccess.com` |

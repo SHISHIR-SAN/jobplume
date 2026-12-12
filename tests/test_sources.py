@@ -64,3 +64,74 @@ def test_workday_human_age():
     assert 6.9 <= days <= 7.1
 
     assert _human_age("nonsense") is None
+
+
+# --- source-budget guards (no network) -------------------------------------
+
+class _Criteria:
+    """Minimal stand-in: enough surface for the source classes."""
+
+    def __init__(self, functions, budgets):
+        self.functions = functions
+        self.sources = {"keyed": True, "aggregators": True, "budgets": budgets}
+
+
+class _EmptyFrame:
+    def iterrows(self):
+        return iter(())
+
+
+def test_jobspy_defaults_exclude_linkedin(monkeypatch):
+    from jobpipeline.sources import jobspy_source
+
+    monkeypatch.delenv("JSP_JOPSPY_SITES", raising=False)
+    assert jobspy_source._sites() == ["indeed", "google"]
+
+
+def test_jobspy_caps_queries_even_when_criteria_says_20(monkeypatch):
+    from jobpipeline.sources import jobspy_source
+
+    calls = []
+
+    def fake_scrape(**kwargs):
+        calls.append(kwargs)
+        return _EmptyFrame()
+
+    monkeypatch.setattr(jobspy_source, "_scrape", fake_scrape)
+    monkeypatch.setattr(jobspy_source, "_sites", lambda: ["indeed"])
+    monkeypatch.delenv("JSP_JOPSPY_MAX_QUERIES", raising=False)
+
+    crit = _Criteria(
+        ["operations", "qa_quality", "customer_success", "inside_sales_bd"],
+        {"jobspy_per_run": 20},
+    )
+    jobspy_source.JobSpySource().fetch(crit)
+    assert len(calls) == 6
+    assert calls[0]["site_name"] == ["indeed"]
+
+
+def test_findwork_self_disables_without_key(monkeypatch):
+    from jobpipeline.sources import findwork
+
+    monkeypatch.setattr(findwork, "KEY", "")
+    assert not findwork.FindworkSource().enabled_for(_Criteria([], {}))
+
+
+def test_findwork_maps_results(monkeypatch):
+    from jobpipeline.sources import findwork
+
+    monkeypatch.setattr(findwork, "KEY", "test-token")
+    monkeypatch.setattr(findwork, "fetch_json", lambda *a, **k: {"results": [
+        {"id": 9001, "role": "AI Trainer", "company_name": "Acme",
+         "location": "Remote", "remote": True, "url": "https://findwork.dev/1",
+         "text": "<p>Train models</p>", "date_posted": "2026-12-10T00:00:00Z"},
+        {"id": 2, "role": "", "company_name": "Broken", "url": "x"},
+    ]})
+
+    crit = _Criteria(["ai_training_annotation"], {"findwork_per_run": 1})
+    jobs = findwork.FindworkSource().fetch(crit)
+    assert len(jobs) == 1
+    job = jobs[0]
+    assert job.title == "AI Trainer" and job.company == "Acme"
+    assert job.source == "findwork" and job.is_remote is True
+    assert "Train models" in job.description

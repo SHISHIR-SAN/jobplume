@@ -11,6 +11,21 @@ step tells you where the break is.
 | Run row exists but `finished_at` is null | Run crashed | Open the Actions log; check `errors_json` |
 | Run exists, `delivered = 0` | Pipeline ran, delivery skipped | Go to Step 3 |
 
+## Step 0.5 — The run is slow or seems stuck
+
+JobSpy scrapers retry with backoff. LinkedIn answers datacenter IPs with `429`
+and each query burns ~90 s, so an unbounded query budget can turn a 10-minute
+run into 30+. CI therefore restricts JobSpy to Indeed + Google and caps it at
+six queries (`JSP_JOPSPY_SITES`, `JSP_JOPSPY_MAX_QUERIES`).
+
+| Cause | Fix |
+|---|---|
+| LinkedIn is in `JSP_JOPSPY_SITES` | drop it in CI; enable it only for local runs |
+| stored criteria still say `jobspy_per_run: 20` | code caps at 6; also lower the criteria value |
+| one lane hangs and you need the run to finish | re-dispatch with `JSP_DISABLE_SOURCES=jobspy` |
+
+A scan is expected to take **8–12 minutes** end to end; the job timeout is 45.
+
 ## Step 1 — Read the counters table
 
 Every run stores, per source:

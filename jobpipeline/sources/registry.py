@@ -1,11 +1,20 @@
 """Source registry: assemble the enabled lanes for a criteria document."""
 from __future__ import annotations
 
+import os
+
 from jobpipeline.sources.ats import ATS_SOURCES
+from jobpipeline.sources.findwork import FindworkSource
 from jobpipeline.sources.jooble import JoobleSource
 from jobpipeline.sources.jobspy_source import JobSpySource
 from jobpipeline.sources.openapis import OPENAPI_SOURCES
 from jobpipeline.sources.workday import WorkdaySource
+
+
+def _env_disabled() -> set[str]:
+    """`JSP_DISABLE_SOURCES=jobspy,jooble` — CI kill switch, no criteria edit."""
+    raw = os.environ.get("JSP_DISABLE_SOURCES", "")
+    return {s.strip().lower() for s in raw.split(",") if s.strip()}
 
 
 def build_sources(criteria, only: list[str] | None = None) -> list:
@@ -21,10 +30,11 @@ def build_sources(criteria, only: list[str] | None = None) -> list:
             built.append(cls())
     if cfg.get("keyed", True):
         built.append(JoobleSource())
+        built.append(FindworkSource())
     if cfg.get("aggregators", True):
         built.append(JobSpySource())
 
-    disabled = set(cfg.get("disabled") or [])
+    disabled = set(cfg.get("disabled") or []) | _env_disabled()
     built = [s for s in built if s.name not in disabled and s.enabled_for(criteria)]
     if only:
         norm = {x.strip().lower() for x in only}

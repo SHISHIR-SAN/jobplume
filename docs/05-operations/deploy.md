@@ -160,6 +160,7 @@ saving (only replaced).
 | `TELEGRAM_BOT_TOKEN` | `123456789:AA...` | @BotFather |
 | `TELEGRAM_CHAT_ID` | numeric id, e.g. `987654321` or `-100...` for a group | see below |
 | `JOOBLE_API_KEY` | optional | Jooble signup |
+| `FINDWORK_API_KEY` | optional; `FINDWORK_API` is accepted too | findwork.dev |
 
 Important: `TURSO_TOKEN` is the **database** token created from the database (or
 `turso db tokens create jobplume`), **not** a Platform API token from

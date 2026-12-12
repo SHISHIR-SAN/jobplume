@@ -144,7 +144,8 @@ sources:
     jooble_per_day: 100
     workday_slugs_per_run: 400
     ats_slugs_per_run: 600
-    jobspy_per_run: 20
+    jobspy_per_run: 6
+    findwork_per_run: 4
     scraper_pages_per_run: 200
   disabled: []
 

@@ -90,6 +90,11 @@ variants  = [base, "remote", "senior"]
 | Bayt | JobSpy | Gulf |
 | BdJobs | JobSpy | Bangladesh |
 
+**CI default:** JobSpy runs **Indeed + Google only** and at most six queries per
+run (`JSP_JOPSPY_SITES`, `JSP_JOPSPY_MAX_QUERIES`). LinkedIn returns `429` to
+GitHub's datacenter IPs and adds ~90 s of retries per query; enable it only for
+local runs: `JSP_JOPSPY_SITES=linkedin,indeed,google`.
+
 **Rule (ADR-014):** an aggregator result is resolved to the company's ATS posting
 when possible; the aggregator URL is a fallback.
 
