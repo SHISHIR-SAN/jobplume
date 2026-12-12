@@ -23,25 +23,16 @@ jobs:
       - name: Run tests
         env:
           JSP_DATA_DIR: ${{ runner.temp }}/jsp
-        run: |
-          pytest -q \
-            tests/test_taxonomy.py \
-            tests/test_pay.py \
-            tests/test_gates.py \
-            tests/test_dedupe.py \
-            tests/test_geo_lanes.py \
-            tests/test_pipeline_smoke.py \
-            tests/test_sources.py \
-            tests/test_deliver_local.py \
-            tests/test_dashboard.py \
-            tests/test_turso_sync.py
+        # pytest.ini scopes collection to the active jobpipeline suite.
+        run: pytest -q
 
       - name: Forbid committed secrets
         run: |
           set -e
-          if grep -rInE '(sk-[A-Za-z0-9]{20,}|[0-9]{8,10}:AA[A-Za-z0-9_-]{30,})' \
+          if grep -rInE '(sk-[A-Za-z0-9]{20,}|[0-9]{8,10}:AA[A-Za-z0-9_-]{30,}|ghp_[A-Za-z0-9]{30,}|AKIA[0-9A-Z]{16})' \
                --include='*.py' --include='*.json' --include='*.yml' --include='*.yaml' \
-               --include='*.md' . | grep -v 'docs/06-history/' ; then
+               --include='*.md' --include='*.js' --include='*.ts' \
+               --exclude-dir=.git . ; then
             echo "::error::possible committed secret"; exit 1
           fi
           echo "no secrets found"

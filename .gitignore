@@ -26,3 +26,6 @@ data/
 .DS_Store
 .idea/
 .vscode/
+
+# Local handoff log (never publish)
+SESSION.md

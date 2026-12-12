@@ -98,40 +98,30 @@ overwritten by the stale `QUEUED` row the scan started with.
 
 ## 2. GitHub Actions (push + secrets)
 
-### 2a. Publish the public repo (fresh single commit)
+### 2a. The public repo is already published
 
-Do **not** push the existing 159-commit history: it contains `resumes/*.pdf`, a
-committed `jobs.db`, and a (later redacted) SSH private key under
-`docs/06-history/`. Publish a clean tree instead.
-
-1. On GitHub: **New repository** → name it (e.g. `jobplume`) → **Public** → start
-   **empty** (do not add a README, `.gitignore`, or licence).
-2. Push the prepared export (one commit, none of the old history):
+`origin` points at the public repo. Its history is a **single clean commit** on
+purpose: the old private history contained resume PDFs, a committed database,
+and a redacted SSH key. Verify before adding secrets:
 
 ```bash
-cd /tmp/opencode/jobplume-public          # clean export of the current tree
-git remote add origin https://github.com/<owner>/jobplume.git
-git push -u origin main
+git remote -v            # origin -> github.com/<owner>/jobplume
+git log --oneline        # one "JobPlume: …" commit
+pytest -q                # 76 passed
 ```
 
-The export omits `docs/archive/`, `docs/06-history/` and `SESSION.md`, and scans
-clean for keys/tokens. Rebuild it at any time with:
+The old tree and full history are parked locally at
+`~/job-search-pipeline-legacy`. Keep the old private GitHub repo until the new
+one is green end-to-end, then delete it (Settings → Danger Zone) and revoke any
+fine-grained PAT scoped to it.
 
-```bash
-git archive HEAD | tar -x -C /tmp/opencode/jobplume-public
-```
+After a push, the **Actions** tab lists:
 
-3. After the push, the **Actions** tab should list:
+- `scan` (daily + manual)
+- `test` (76 tests; `pytest.ini` scopes collection)
 
-   - `scan` (daily + manual)
-   - `test` (runs on this push; 76 tests)
-
-   Let `test` finish green before continuing.
-4. Keep the old private repo until the new one is green end-to-end, then delete
-   it (Settings → Danger Zone) and revoke any fine-grained PAT scoped to it. The
-   local `.git` still holds the old history if you ever need it.
-
-Public repos get **free Actions minutes**, so the 300 min/month concern is gone.
+Let `test` finish green before continuing. Public repos get **free Actions
+minutes**, so the 300 min/month concern is gone.
 
 ### 2b. Check repo settings once
 
@@ -156,6 +146,8 @@ The repo is **public**: code is visible, secrets are not. Never commit
 gitignored, keep it that way.
 
 ### 2c. Add the secrets
+
+Full rulebook (new APIs, LLM keys, rotation): **`docs/04-implementation/credentials.md`**.
 
 Repo → **Settings → Secrets and variables → Actions → Secrets tab → New
 repository secret**. Names are case-sensitive; values cannot be viewed after

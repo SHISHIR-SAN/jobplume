@@ -46,5 +46,6 @@ SOURCES ─► NORMALIZE ─► DEDUPE ─► GATES ─► SCORE ─► TIER ─
 - [`02-architecture/system-overview.md`](02-architecture/system-overview.md) — the diagram in full.
 - [`03-design/gates-and-scoring.md`](03-design/gates-and-scoring.md) — exact gate order and reject reasons.
 - [`03-design/pay-model.md`](03-design/pay-model.md) — the min/max/currency/basis model.
+- [`04-implementation/credentials.md`](04-implementation/credentials.md) — where keys live; adding APIs and LLM providers; rotation.
 - [`04-implementation/phase-plan.md`](04-implementation/phase-plan.md) — what gets built, in what order.
 - [`05-operations/troubleshooting.md`](05-operations/troubleshooting.md) — "I got no jobs" decision tree.
