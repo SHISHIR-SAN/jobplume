@@ -1,0 +1,231 @@
+"""Two-way sync between the local sqlite scan DB and Turso.
+
+The scan stays fast on local sqlite; Turso is the shared read/write surface for
+the hosted dashboard. Before a scan we pull criteria and operator actions
+(applied/saved/skipped/delivered). After a scan we push the refreshed rows.
+
+Single user, last writer wins. Every push is idempotent.
+"""
+from __future__ import annotations
+
+import json
+import os
+from typing import Any
+
+from jobpipeline.storage import SCHEMA, Storage
+from jobpipeline.turso import TursoClient, TursoError
+
+JOB_COLS = [
+    "id", "title", "company", "company_norm", "location", "country_code", "url",
+    "apply_url", "source", "source_job_id", "dedup_key", "posted_at",
+    "discovered_at", "last_seen_at", "salary_min", "salary_max", "salary_currency",
+    "salary_period", "salary_basis", "is_remote", "remote_scope", "seniority_band",
+    "function", "domain", "status", "job_quality", "ats_type", "ats_slug",
+]
+
+USER_JOB_COLS = [
+    "id", "user_id", "job_id", "score", "reason", "matched_skills",
+    "missing_skills", "state", "tier", "reject_stage", "reject_reason",
+    "pay_verdict", "delivered_at", "applied_at", "follow_up_1_at",
+    "follow_up_2_at", "resume_variant", "created_at",
+]
+
+RUN_COLS = [
+    "id", "started_at", "finished_at", "criteria_version", "fetched",
+    "new_jobs", "queued", "tier_a", "tier_b", "tier_c", "delivered",
+    "counters_json", "errors_json",
+]
+
+SOURCE_COLS = [
+    "source", "status", "consecutive_failures", "last_error", "last_ok_at",
+    "fetched_24h", "zero_yield_runs",
+]
+
+
+def client_from_env() -> TursoClient | None:
+    url = (os.environ.get("TURSO_URL") or "").strip()
+    token = (os.environ.get("TURSO_TOKEN") or "").strip()
+    if not url or not token:
+        return None
+    return TursoClient(url, token)
+
+
+def _upsert(table: str, columns: list[str], conflict: str = "id") -> str:
+    placeholders = ",".join("?" * len(columns))
+    updates = ", ".join(f"{c}=excluded.{c}" for c in columns if c != conflict)
+    return (f"INSERT INTO {table} ({','.join(columns)}) VALUES ({placeholders}) "
+            f"ON CONFLICT({conflict}) DO UPDATE SET {updates}")
+
+
+# APPLIED/SAVED/SKIPPED are operator decisions; DELIVERED is automatic. A scan
+# that started before a dashboard click must not push the stale QUEUED state back
+# over it, so user_jobs conflicts keep the higher-ranked state instead of blindly
+# taking the local row.
+_STATE_RANK = ("CASE {col} WHEN 'APPLIED' THEN 4 WHEN 'SAVED' THEN 3 "
+               "WHEN 'SKIPPED' THEN 2 WHEN 'DELIVERED' THEN 1 ELSE 0 END")
+
+
+def _user_job_upsert() -> str:
+    placeholders = ",".join("?" * len(USER_JOB_COLS))
+    updates: list[str] = []
+    for c in USER_JOB_COLS:
+        if c == "id":
+            continue
+        if c == "state":
+            updates.append(
+                f"state=CASE WHEN {_STATE_RANK.format(col='excluded.state')} >= "
+                f"{_STATE_RANK.format(col='user_jobs.state')} "
+                "THEN excluded.state ELSE user_jobs.state END")
+        elif c in ("applied_at", "delivered_at", "follow_up_1_at", "follow_up_2_at"):
+            updates.append(f"{c}=COALESCE(excluded.{c}, user_jobs.{c})")
+        else:
+            updates.append(f"{c}=excluded.{c}")
+    return (f"INSERT INTO user_jobs ({','.join(USER_JOB_COLS)}) "
+            f"VALUES ({placeholders}) ON CONFLICT(id) DO UPDATE SET "
+            f"{', '.join(updates)}")
+
+
+def ensure_schema(client: TursoClient) -> None:
+    statements = [part.strip() for part in SCHEMA.split(";") if part.strip()]
+    client.batch([(sql, ()) for sql in statements], chunk=30)
+
+
+def pull(storage: Storage, client: TursoClient, limit: int = 20000) -> dict[str, int]:
+    """Mirror Turso into the local sqlite cache before a scan.
+
+    A fresh GitHub Actions cache starts with an empty database, so restoring
+    jobs (including rejected ones) is what keeps dedupe and ids consistent with
+    the remote. Skipping rejected rows would let previously-seen postings be
+    re-inserted under new ids and collide on the unique dedup_key during push.
+    """
+    ensure_schema(client)
+    summary = {"criteria": 0, "jobs": 0, "user_jobs": 0}
+
+    rows = client.rows("SELECT version, document FROM criteria WHERE id = 1")
+    if rows:
+        try:
+            document = json.loads(rows[0]["document"])
+        except (TypeError, ValueError):
+            document = None
+        if isinstance(document, dict):
+            storage.set_criteria(document, int(rows[0]["version"] or 1))
+            summary["criteria"] = 1
+
+    jobs = client.rows(
+        f"SELECT {','.join(JOB_COLS)} FROM jobs ORDER BY id DESC LIMIT ?", [limit])
+    if jobs:
+        cols = ",".join(JOB_COLS)
+        placeholders = ",".join("?" * len(JOB_COLS))
+        storage.conn.executemany(
+            f"INSERT OR REPLACE INTO jobs ({cols}) VALUES ({placeholders})",
+            [tuple(row.get(c) for c in JOB_COLS) for row in jobs],
+        )
+        summary["jobs"] = len(jobs)
+
+    user_jobs = client.rows(
+        f"SELECT {','.join(USER_JOB_COLS)} FROM user_jobs "
+        "WHERE user_id = 1 ORDER BY id DESC LIMIT ?", [limit])
+    if user_jobs:
+        cols = ",".join(USER_JOB_COLS)
+        placeholders = ",".join("?" * len(USER_JOB_COLS))
+        storage.conn.executemany(
+            f"INSERT OR REPLACE INTO user_jobs ({cols}) VALUES ({placeholders})",
+            [tuple(row.get(c) for c in USER_JOB_COLS) for row in user_jobs],
+        )
+        summary["user_jobs"] = len(user_jobs)
+
+    storage.conn.commit()
+    return summary
+
+
+def _rows(storage: Storage, sql: str) -> list[dict[str, Any]]:
+    return [{k: r[k] for k in r.keys()} for r in storage.conn.execute(sql).fetchall()]
+
+
+def push(storage: Storage, client: TursoClient) -> dict[str, int]:
+    """Mirror criteria, active jobs, user state, runs and health into Turso."""
+    ensure_schema(client)
+    statements: list[tuple[str, tuple]] = []
+    summary = {"criteria": 0, "jobs": 0, "user_jobs": 0, "runs": 0, "sources": 0}
+
+    stored = storage.get_criteria()
+    if stored:
+        statements.append((
+            "INSERT INTO criteria(id, version, document, updated_at) VALUES (1,?,?,?) "
+            "ON CONFLICT(id) DO UPDATE SET version=excluded.version, "
+            "document=excluded.document, updated_at=excluded.updated_at",
+            (int(stored["version"]), json.dumps(stored["document"], ensure_ascii=False),
+             _now(storage)),
+        ))
+        summary["criteria"] = 1
+
+    jobs = _rows(
+        storage,
+        "SELECT j.id, j.title, j.company, j.company_norm, j.location, j.country_code, "
+        "j.url, j.apply_url, j.source, j.source_job_id, j.dedup_key, j.posted_at, "
+        "j.discovered_at, j.last_seen_at, j.salary_min, j.salary_max, "
+        "j.salary_currency, j.salary_period, j.salary_basis, j.is_remote, "
+        "j.remote_scope, j.seniority_band, j.function, j.domain, j.status, "
+        "j.job_quality, j.ats_type, j.ats_slug "
+        "FROM jobs j JOIN user_jobs uj ON uj.job_id = j.id "
+        "WHERE uj.user_id=1 AND uj.state <> 'REJECTED' "
+        "GROUP BY j.id ORDER BY j.id DESC LIMIT 5000",
+    )
+    job_sql = _upsert("jobs", JOB_COLS)
+    for row in jobs:
+        statements.append((job_sql, tuple(row.get(c) for c in JOB_COLS)))
+    summary["jobs"] = len(jobs)
+
+    user_jobs = _rows(
+        storage,
+        "SELECT id, user_id, job_id, score, reason, matched_skills, missing_skills, "
+        "state, tier, reject_stage, reject_reason, pay_verdict, delivered_at, "
+        "applied_at, follow_up_1_at, follow_up_2_at, resume_variant, created_at "
+        "FROM user_jobs WHERE user_id=1 AND state <> 'REJECTED' "
+        "ORDER BY id DESC LIMIT 5000",
+    )
+    uj_sql = _user_job_upsert()
+    for row in user_jobs:
+        statements.append((uj_sql, tuple(row.get(c) for c in USER_JOB_COLS)))
+    summary["user_jobs"] = len(user_jobs)
+
+    runs = _rows(storage, "SELECT * FROM run_records ORDER BY id DESC LIMIT 50")
+    run_sql = _upsert("run_records", RUN_COLS)
+    for row in runs:
+        statements.append((run_sql, tuple(row.get(c) for c in RUN_COLS)))
+    summary["runs"] = len(runs)
+
+    sources = _rows(storage, "SELECT * FROM source_health")
+    src_sql = _upsert("source_health", SOURCE_COLS, conflict="source")
+    for row in sources:
+        statements.append((src_sql, tuple(row.get(c) for c in SOURCE_COLS)))
+    summary["sources"] = len(sources)
+
+    client.batch(statements, chunk=20)
+    return summary
+
+
+def _now(storage: Storage) -> str:
+    row = storage.conn.execute(
+        "SELECT strftime('%Y-%m-%dT%H:%M:%SZ','now')").fetchone()
+    return row[0] if row else ""
+
+
+def pull_from_env(storage: Storage) -> dict[str, int] | None:
+    client = client_from_env()
+    if client is None:
+        return None
+    try:
+        return pull(storage, client)
+    finally:
+        client.close()
+
+
+def push_to_env(storage: Storage) -> dict[str, int] | None:
+    client = client_from_env()
+    if client is None:
+        return None
+    try:
+        return push(storage, client)
+    finally:
+        client.close()

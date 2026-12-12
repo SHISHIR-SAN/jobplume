@@ -1,0 +1,28 @@
+venv/
+.venv/
+__pycache__/
+.pytest_cache/
+*.pyc
+*.pyo
+
+# Generated run output
+artifacts/
+
+# Secrets & local config (never commit)
+config.json
+.env
+
+# Databases (live data lives on disk, not in git)
+*.db
+pipeline.db
+jobs.db
+
+# Generated output (resume PDFs etc.) — now stored under data/resume_versions/
+resumes/
+data/
+*.pdf
+
+# Editor / OS noise
+.DS_Store
+.idea/
+.vscode/

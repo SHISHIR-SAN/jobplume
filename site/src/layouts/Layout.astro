@@ -1,0 +1,51 @@
+---
+interface Props {
+  title?: string
+  description?: string
+}
+
+const {
+  title = 'JobPlume — AI Job Discovery That Respects Your Time',
+  description = 'JobPlume scans 24+ job sources daily, delivers tailored matches to your Telegram, and creates truth-locked resumes. Zero fabricated skills. Zero spam.',
+} = Astro.props
+---
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content={description} />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://jobplume.com" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <title>{title}</title>
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  </head>
+  <body>
+    <slot />
+  </body>
+</html>
+
+<style is:global>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #0f1220;
+    --surface: #181d30;
+    --border: #252d47;
+    --accent: #7dd3fc;
+    --accent-hover: #38bdf8;
+    --text: #e2e8f0;
+    --muted: #94a3b8;
+    --success: #34d399;
+  }
+
+  html { font-family: 'Inter', system-ui, sans-serif; background: var(--bg); color: var(--text); scroll-behavior: smooth; }
+  body { min-height: 100vh; overflow-x: hidden; }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { color: var(--accent-hover); }
+</style>

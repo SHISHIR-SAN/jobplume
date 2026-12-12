@@ -1,0 +1,20 @@
+# Hard-reject tokens. Checked against title + description, case-insensitive.
+# Remove a line to allow it; never leave an obviously-scam token out.
+negative_keywords:
+  - commission only
+  - unpaid
+  - registration fee
+  - pay for training
+  - pay to apply
+  - investment required
+  - mlm
+  - network marketing
+  - insurance sales
+  - typing job
+  - work from home kit
+  - whatsapp
+  - telegram channel
+  - dm me
+  - no experience required
+  - earn from home
+  - data entry

@@ -1,0 +1,5 @@
+# Minimal runtime for the new `jobpipeline/` package.
+# Deliberately tiny: stdlib sqlite3, no ORM. See docs/DECISIONS.md.
+requests>=2.31,<3.0
+PyYAML>=6.0,<7.0
+rapidfuzz>=3.0,<4.0

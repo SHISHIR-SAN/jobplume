@@ -1,0 +1,24 @@
+{
+  "skills": ["job-pipeline", "token-saver"],
+  "fileTypeSkills": {
+    ".py": ["python-patterns", "job-pipeline"],
+    ".ts,.tsx": ["typescript-patterns"],
+    ".md": ["documentation"],
+    ".yaml,.yml": ["devops"],
+    ".tf": ["terraform"],
+    ".json": ["api-design"]
+  },
+  "pathPatterns": {
+    "src/**": ["code-quality"],
+    "tests/**": ["testing"],
+    "docs/**": ["documentation"],
+    "connectors/**": ["job-pipeline"],
+    "web/**": ["job-pipeline"]
+  },
+  "maxTokens": 10000,
+  "useMinification": "standard",
+  "showToasts": true,
+  "analytics": true,
+  "persistAfterCompaction": true,
+  "debug": false
+}

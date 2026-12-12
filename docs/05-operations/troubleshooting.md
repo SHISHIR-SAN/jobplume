@@ -1,0 +1,117 @@
+# Troubleshooting: "I got no jobs"
+
+This was historically the single biggest source of confusion. Work top-down; each
+step tells you where the break is.
+
+## Step 0 — Did a run happen?
+
+| Observation | Meaning | Fix |
+|---|---|---|
+| No new row in `Runs` | Cron never fired | Repo inactive 60 days → heartbeat missing; or the workflow file is broken; or Actions disabled |
+| Run row exists but `finished_at` is null | Run crashed | Open the Actions log; check `errors_json` |
+| Run exists, `delivered = 0` | Pipeline ran, delivery skipped | Go to Step 3 |
+
+## Step 1 — Read the counters table
+
+Every run stores, per source:
+
+```
+fetched  new  resolved  dup  stale  dead  quality  function  seniority  pay  geo  queued
+```
+
+Find the column where the numbers collapse.
+
+| Collapse point | Diagnosis | Fix |
+|---|---|---|
+| `fetched = 0` everywhere | Network/secrets | Check `TURSO_*`, run locally with `--dry-run` |
+| `fetched > 0`, `new = 0` | Dedupe too aggressive, or re-running the same data | Check `dedup_key` and the fuzzy window; verify sources are rotating |
+| `stale` dominates | Freshness gate too tight or sources are old | Raise `max_age_days`; drop the stale source's priority |
+| `dead` dominates | Liveness check false-positiving | Check HEAD handling (403/405 fallbacks) |
+| `quality` dominates | Scam heuristic too harsh | Review `quality.min_score` and the signals table |
+| `function` dominates (>70%) | Taxonomy too narrow | Open the review queue; add stems/titles |
+| `seniority` dominates | Year parser wrong | Check `min_years`/`max_years` and the JD year regex |
+| `pay` dominates | Floor too high or CTC correction inverted | Verify `ctc_factor` direction and lane basis |
+| `geo` dominates | Lane config too strict | Check `require_worldwide`; most remote jobs are country-pinned |
+| `queued > 0` but `tier_a = 0` | Tier rule too strict | Check domain strictness and the threshold |
+
+## Step 2 — Is it a digest-hour problem?
+
+Historically the most common false alarm.
+
+- Only the run nearest `digest_time` sends. Every other run **queues silently**.
+- A manual test at 14:00 will queue jobs and send **nothing**. That is correct.
+- Verify: `Runs` → `queued > 0`, `delivered = 0`, and the run was not the digest
+  run.
+- Force: dashboard → **Send digest now**, or
+  `python -m jobpipeline.run --once --send-digest`.
+
+## Step 3 — Tier A exists but no Telegram message
+
+| Check | Expected |
+|---|---|
+| `delivered` column | > 0 |
+| Bot token valid | `getMe` returns ok |
+| Chat id correct | send a test message |
+| Chat not muted / correct chat | open Telegram |
+| Message too long | splitting logic triggered? |
+| Markdown parse error | 3-tier fallback should catch it; check the log for all three attempts |
+
+## Step 4 — Jobs are wrong (not missing)
+
+| Symptom | Likely cause | Fix |
+|---|---|---|
+| Right function, wrong seniority | Year parser reading "3-5 years" as senior | Inspect `years_required` on 20 samples |
+| "Data Engineer" matched as annotation | Stem `data quality` too broad | Use strong titles; check stem precedence |
+| Lots of sales/commission jobs | Negative list not loaded | Verify `negative_keywords` is applied before scoring |
+| Staffing agencies everywhere | `block_agencies` off | Enable and add domains |
+| Same job 3 times | Fuzzy window broken | Check the time window, not `LIMIT 600` |
+| LinkedIn links instead of ATS | Resolution failing | Check `resolve_rate`; add the company slug |
+| Old jobs dominating | `posted_at` missing → treated as fresh | Set `on_missing_posted_at: deprioritize` |
+| Pay shows ₹1L but take-home is ₹75k | Comparing CTC to take-home | Verify `salary_basis` tagging and `ctc_factor` |
+
+## Step 5 — One source is silent
+
+```
+Runs → source row → last_error
+```
+
+| Error | Meaning |
+|---|---|
+| `403` / `429` | blocked or rate-limited → back off, park for the day |
+| `robots_disallowed` | respect it; disable the source |
+| `parse_error` | selector drift → alert fires after 3 runs |
+| `0 parsed out of N fetched` | HTML changed → update the YAML selectors |
+| `timeout` | slow host → raise timeout or drop the source |
+
+## Step 6 — Everything looks fine but precision is bad
+
+This is a **tuning** problem, not a bug. Use the review loop:
+
+1. `All jobs` → filter `state = BAD` → read the titles.
+2. Add the clear misses to `blocked_titles`.
+3. Add missing synonyms to `taxonomy_overrides.extra_function_stems`.
+4. Raise `scoring.threshold` by 5 and re-measure for a week.
+5. Re-check `precision_tier_a` — target ≥ 70%.
+
+## The dry-run snapshot
+
+Before changing any gate, run against a stored snapshot:
+
+```bash
+python -m jobpipeline.run --snapshot tests/fixtures/jobs_1000.json --dry-run
+```
+
+Diff the counters before/after. If `matched` drops more than 30%, the change is too
+aggressive. This is how gate tuning stays honest.
+
+## Known past failures (context, already fixed)
+
+| Failure | Root cause | Prevention now |
+|---|---|---|
+| Deploy green, bot stale | tar/deploy path mismatch | No deploy step: `git push` is deploy |
+| SQLite corrupt on boot | unclean shutdown on 1 GB VM | No server; Turso |
+| Readonly DB after deploy | ownership on the VM | No filesystem state |
+| Digest says 12, sends 8 | header computed before sends | Header count computed from actual sends |
+| Apply buttons 1016 | `PUBLIC_BASE_URL` pointed at :8000 | Direct `apply_url`, no gateway |
+| Spain job to India user | geo gate missing remote-with-no-country case | Lane A/B gates + tests |
+| No notifications in a test | digest-hour gating | Explicit dry-run report + "Send digest now" |

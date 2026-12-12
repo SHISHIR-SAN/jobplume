@@ -1,0 +1,100 @@
+# Domain vocabulary — SOFT boost by default; strict:true makes it a gate.
+domains:
+  ai_data_annotation:
+    label: "AI / data annotation"
+    boost: 15
+    strict: false
+    terms:
+      - ai
+      - a.i.
+      - artificial intelligence
+      - machine learning
+      - llm
+      - rlhf
+      - annotation
+      - labeling
+      - labell
+      - red team
+      - prompt
+      - model
+      - dataset
+      - training data
+      - computer vision
+      - nlp
+      - generative
+      - genai
+      - foundation model
+      - data quality
+    companies:
+      - scale ai
+      - outlier
+      - surge ai
+      - labelbox
+      - alignerr
+      - mercor
+      - turing
+      - appen
+      - telus
+      - welocalize
+      - rws
+      - innodata
+      - sama
+      - handshake ai
+      - invisible technologies
+      - snorkel
+      - dataannotation
+      - toloka
+      - centific
+
+  fintech_banking:
+    label: "Fintech / banking"
+    boost: 8
+    strict: false
+    terms:
+      - fintech
+      - banking
+      - bank
+      - neobank
+      - payments
+      - lending
+      - credit
+      - cards
+      - aml
+      - kyc
+      - transaction
+      - wallet
+      - upi
+      - insurance
+      - financial services
+    companies: []
+
+  tech_saas:
+    label: "Tech / SaaS"
+    boost: 5
+    strict: false
+    terms:
+      - saas
+      - platform
+      - b2b
+      - cloud
+      - api
+      - product
+      - startup
+      - scale-up
+      - software
+    companies: []
+
+  bpo_services:
+    label: "BPO / shared services"
+    boost: 3
+    strict: false
+    terms:
+      - bpo
+      - shared services
+      - gcc
+      - captive
+      - outsourcing
+      - managed services
+      - customer operations
+      - process outsourcing
+    companies: []

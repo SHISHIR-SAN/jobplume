@@ -1,0 +1,3 @@
+# Runtime for the hosted daily scan: core pipeline + optional aggregators.
+-r requirements-core.txt
+python-jobspy==1.1.82

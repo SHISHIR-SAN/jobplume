@@ -1,0 +1,164 @@
+# Example criteria — NO personal data.
+# The live criteria document lives in Turso and is edited in the dashboard.
+# Use this file as a reference and as the import/export format.
+# Full field documentation: docs/04-implementation/config-schema.md
+
+version: 1
+updated_at: "2026-12-12T00:00:00Z"
+
+operator:
+  timezone: "Asia/Kolkata"
+  digest_time: "07:30"
+  years_experience: 10
+
+# Derived from the resume at onboarding. Generic here — no personal data.
+profile:
+  titles:
+    - ai trainer
+    - data annotator
+    - data labeling specialist
+    - quality analyst
+    - customer success manager
+    - trust and safety analyst
+    - operations manager
+    - transaction analyst
+    - business development executive
+  skills:
+    - communication
+    - stakeholder management
+    - process improvement
+    - quality assurance
+    - customer success
+    - data annotation
+    - content moderation
+    - kyc
+    - reconciliation
+    - crm
+    - salesforce
+    - excel
+    - sql
+    - sla
+    - training
+    - documentation
+    - problem solving
+  keywords:
+    - annotation
+    - rlhf
+    - quality
+    - customer success
+    - operations
+    - transaction
+    - kyc
+    - compliance
+    - stakeholder
+    - sla
+    - process
+
+functions:
+  - ai_training_annotation
+  - qa_quality
+  - customer_success
+  - trust_and_safety
+  - operations
+  - kyc_transactions
+  - inside_sales_bd
+
+domains:
+  ai_data_annotation: { boost: 15, strict: false }
+  fintech_banking:    { boost: 8,  strict: false }
+  tech_saas:          { boost: 5,  strict: false }
+  bpo_services:       { boost: 3,  strict: false }
+
+seniority:
+  allow:   [lead_manager, senior, mid]
+  reject:  [entry]
+  primary: [lead_manager, senior]
+  min_years: 4
+  max_years: 12
+
+geo:
+  lane_a:
+    enabled: true
+    require_worldwide: true
+    allow_region_remote: true
+  lane_b:
+    enabled: true
+    countries: [IN]
+    allow_onsite: true
+    allow_hybrid: true
+    require_wfh_signal: true
+    wfh_terms: [remote, work from home, wfh, hybrid, flexible, distributed]
+
+pay:
+  compare_currency: INR
+  ctc_factor: 0.75
+  unknown_policy: deprioritize
+  lanes:
+    india_onsite:  { currency: INR, period: month, basis: take_home, min: 100000, max: 250000, enforce_min: true, enforce_max: false }
+    india_remote:  { currency: INR, period: month, basis: take_home, min: 100000, max: 300000, enforce_min: true, enforce_max: false }
+    global_remote: { currency: USD, period: month, basis: take_home, min: 2000,   max: 6000,   enforce_min: true, enforce_max: false }
+  hourly: { floor_usd: 10, ceiling_usd: 150, assumed_hours_week: 40 }
+
+freshness:
+  max_age_days: 14
+  per_source: { linkedin: 10, indeed: 10, naukri: 7, greenhouse: 30, lever: 30, ashby: 30, workday: 30, jobspy: 10 }
+  on_missing_posted_at: deprioritize
+
+quality:
+  min_score: 40
+  block_agencies: true
+
+negative_keywords:
+  - commission only
+  - unpaid
+  - registration fee
+  - pay for training
+  - fresher
+  - intern
+  - trainee
+  - whatsapp
+  - telegram channel
+  - dm me
+  - data entry
+  - typing job
+  - insurance sales
+
+scoring:
+  threshold: 45
+  llm_band: [-15, 10]
+  weights:
+    title_similarity: 0.35
+    skill_coverage: 0.25
+    keyword_coverage: 0.20
+    domain: 0.10
+    recency: 0.10
+
+sources:
+  ats: true
+  openapis: true
+  keyed: true
+  aggregators: true
+  scrapers: true
+  platform_registry: true
+  budgets:
+    jooble_per_day: 100
+    workday_slugs_per_run: 400
+    ats_slugs_per_run: 600
+    jobspy_per_run: 20
+    scraper_pages_per_run: 200
+  disabled: []
+
+delivery:
+  telegram: true
+  csv: true
+  tier_a_cap: 20
+  tier_b_batch: 80
+  tier_a_min_score: 30
+  tier_b_min_score: 18
+  follow_up_days: [5, 10]
+  resume_variants: [annotation_ops, customer_ops]
+
+taxonomy_overrides:
+  extra_function_stems: {}
+  extra_domain_terms: {}
+  blocked_titles: []

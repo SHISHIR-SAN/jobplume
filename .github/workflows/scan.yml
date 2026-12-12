@@ -1,0 +1,80 @@
+name: scan
+
+# Daily scan. 01:15 UTC = 06:45 IST, so the digest lands before the workday.
+# GitHub cron is best-effort (5–30 min delay); the pipeline is idempotent, so a
+# delayed run is harmless.
+on:
+  schedule:
+    - cron: "15 1 * * *"
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Dry run (no DB writes, no Telegram)"
+        type: boolean
+        default: false
+
+concurrency:
+  group: scan
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install deps
+        run: pip install -r requirements-core.txt
+
+      - name: Install optional aggregator (JobSpy)
+        continue-on-error: true
+        run: pip install python-jobspy==1.1.82
+
+      # SQLite persistence without a VM or a paid DB: restore the newest cache,
+      # run, then save under a fresh key. Turso replaces this later.
+      - name: Restore job DB
+        uses: actions/cache/restore@v4
+        with:
+          path: data/jobs.db
+          key: jsp-db-${{ github.run_id }}
+          restore-keys: |
+            jsp-db-
+
+      - name: Scan
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          JOOBLE_API_KEY: ${{ secrets.JOOBLE_API_KEY }}
+          TURSO_URL: ${{ secrets.TURSO_URL }}
+          TURSO_TOKEN: ${{ secrets.TURSO_TOKEN }}
+        run: |
+          if [ "${{ inputs.dry_run }}" = "true" ]; then
+            python -m jobpipeline.run --once --dry-run
+          else
+            python -m jobpipeline.run --once --send-digest
+          fi
+
+      - name: Save job DB
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: data/jobs.db
+          key: jsp-db-${{ github.run_id }}
+
+      - name: Upload CSV
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: jobs-csv
+          path: artifacts/*.csv
+          if-no-files-found: ignore
+          retention-days: 14

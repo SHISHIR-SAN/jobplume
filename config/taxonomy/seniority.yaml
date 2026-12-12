@@ -1,0 +1,84 @@
+# Seniority vocabulary.
+# Matching is longest-token-first, so "assistant manager" wins over "manager".
+# Order of `bands` does not matter; `priority` is used to break ties in the parser.
+
+bands:
+  lead_manager:
+    label: "Lead / Manager"
+    priority: 3
+    tokens:
+      - head of
+      - head
+      - director
+      - principal
+      - staff
+      - team lead
+      - teamlead
+      - team leader
+      - tech lead
+      - technical lead
+      - assistant manager
+      - asst manager
+      - asst. manager
+      - deputy manager
+      - dgm
+      - agm
+      - manager
+      - supervisor
+      - sme
+      - subject matter expert
+      - lead
+      - chief
+  senior:
+    label: "Senior"
+    priority: 2
+    tokens:
+      - senior
+      - snr
+      - sr.
+      - sr
+      - specialist
+      - experienced
+      - iii
+      - iv
+      - v
+  mid:
+    label: "Mid"
+    priority: 1
+    tokens:
+      - executive
+      - analyst
+      - consultant
+      - officer
+      - engineer
+      - coordinator
+      - ii
+  entry:
+    label: "Entry"
+    priority: 0
+    tokens:
+      - associate
+      - junior
+      - jr.
+      - jr
+      - trainee
+      - intern
+      - internship
+      - fresher
+      - graduate
+      - apprentice
+      - entry level
+      - entry-level
+      - i
+
+# Multi-word phrases that contain a seniority token but are actually entry-level.
+entry_overrides:
+  - "internship"
+  - "intern"
+  - "trainee"
+  - "fresher"
+  - "graduate"
+  - "apprentice"
+  - "entry level"
+  - "entry-level"
+  - "no experience"

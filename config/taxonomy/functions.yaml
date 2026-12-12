@@ -1,0 +1,192 @@
+# Function vocabulary — the HARD gate.
+# `stems` are prefixes (annotat → annotator, annotation, annotating).
+# `strong_titles` are near-exact phrases and score 1.0.
+
+functions:
+  ai_training_annotation:
+    label: "AI training / annotation"
+    stems:
+      - annotat
+      - label
+      - labeling
+      - labelling
+      - rater
+      - rating
+      - "ai trainer"
+      - "data trainer"
+      - "model trainer"
+      - "training data"
+      - "train ai"
+      - evaluat
+      - red team
+      - redteam
+      - rlhf
+      - human feedback
+      - data quality
+      - ground truth
+      - linguist
+      - transcri
+      - moderation
+      - content review
+      - prompt
+      - subject matter expert
+    strong_titles:
+      - ai trainer
+      - data annotator
+      - ai data annotator
+      - rlhf specialist
+      - search quality rater
+      - ads assessor
+      - ai tutor
+      - subject matter expert ai
+      - content moderator
+      - ai quality analyst
+      - data labeling specialist
+
+  qa_quality:
+    label: "QA / quality"
+    stems:
+      - quality
+      - qa
+      - qc
+      - audit
+      - assurance
+      - process excellence
+      - six sigma
+      - verification
+    strong_titles:
+      - quality analyst
+      - qa analyst
+      - qc analyst
+      - quality lead
+      - quality manager
+      - process excellence lead
+      - audit analyst
+      - quality assurance analyst
+      - quality assurance engineer
+
+  customer_success:
+    label: "Customer success / support"
+    stems:
+      - customer success
+      - client success
+      - account success
+      - customer experience
+      - customer support
+      - client support
+      - customer care
+      - service desk
+      - helpdesk
+      - help desk
+      - technical support
+    strong_titles:
+      - customer success manager
+      - csm
+      - client success manager
+      - customer support lead
+      - customer experience manager
+      - customer support specialist
+      - customer success associate
+
+  trust_and_safety:
+    label: "Trust & safety"
+    stems:
+      - trust
+      - safety
+      - abuse
+      - policy
+      - integrity
+      - content moderation
+      - moderation
+      - fraud prevention
+    strong_titles:
+      - trust and safety analyst
+      - trust & safety lead
+      - policy analyst
+      - content moderation lead
+      - integrity analyst
+      - trust and safety manager
+
+  operations:
+    label: "Operations"
+    stems:
+      - operations
+      - ops
+      - process
+      - workflow
+      - delivery
+      - back office
+      - bpo
+      - shared services
+      - service delivery
+      - logistics
+    strong_titles:
+      - operations analyst
+      - operations manager
+      - process lead
+      - team lead operations
+      - service delivery lead
+      - operations executive
+
+  kyc_transactions:
+    label: "KYC / transactions"
+    stems:
+      - transaction
+      - kyc
+      - aml
+      - fraud
+      - dispute
+      - chargeback
+      - payments
+      - invoice
+      - reconciliation
+      - billing
+      - compliance
+    strong_titles:
+      - transaction analyst
+      - kyc analyst
+      - aml analyst
+      - fraud analyst
+      - dispute analyst
+      - invoice analyst
+      - reconciliation analyst
+      - transaction processing executive
+
+  inside_sales_bd:
+    label: "Inside sales / BD"
+    stems:
+      - business development
+      - " bd"
+      - sales
+      - lead generation
+      - lead gen
+      - inside sales
+      - account executive
+      - account manager
+      - pre-sales
+      - presales
+    strong_titles:
+      - business development executive
+      - bdr
+      - sdr
+      - inside sales representative
+      - lead generation specialist
+      - sales development representative
+      - business development manager
+
+# Never match these, even if a stem appears (they poison the function gate).
+anti_functions:
+  - data engineer
+  - software engineer
+  - backend engineer
+  - frontend engineer
+  - full stack
+  - devops engineer
+  - data scientist
+  - machine learning engineer
+  - product manager
+  - project manager
+  - accountant
+  - nurse
+  - driver
+  - chef
