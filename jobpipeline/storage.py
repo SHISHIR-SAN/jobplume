@@ -271,7 +271,7 @@ class Storage:
         sql = ("SELECT uj.*, j.title, j.company, j.location, j.url, j.apply_url, "
                "j.source, j.posted_at, j.function, j.domain, j.seniority_band, "
                "j.salary_min, j.salary_max, j.salary_currency, j.salary_period, "
-               "j.salary_basis, j.job_quality "
+               "j.salary_basis, j.job_quality, j.remote_scope "
                "FROM user_jobs uj JOIN jobs j ON j.id = uj.job_id "
                "WHERE uj.user_id=? AND uj.state='QUEUED'")
         params: list[Any] = [user_id]

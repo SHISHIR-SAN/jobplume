@@ -92,12 +92,17 @@ def format_card(row, idx: int) -> str:
     title = html.escape(row["title"] or "Untitled")
     company = html.escape(row["company"] or "")
     loc = html.escape(row["location"] or "—")
+    try:
+        scope = row["remote_scope"] or ""
+    except (IndexError, KeyError):
+        scope = ""
+    scope_badge = " · 🌐 worldwide" if scope == "worldwide" else ""
     score = int(round(row["score"] or 0))
     apply_url = html.escape(row["apply_url"] or row["url"] or "")
     reason = html.escape(row["reason"] or "")
     lines = [
         f"<b>{idx}. {title}</b> — {score}",
-        f"🏢 {company} · 🌍 {loc} · 💰 {html.escape(_money(row))}",
+        f"🏢 {company} · 🌍 {loc}{scope_badge} · 💰 {html.escape(_money(row))}",
         f"🕒 {_age(row)} · via {html.escape(row['source'] or '')}",
     ]
     if reason:

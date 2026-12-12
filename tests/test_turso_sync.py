@@ -12,11 +12,22 @@ def test_encode_decode_roundtrip():
     assert encode(None) == {"type": "null"}
     assert encode(True)["value"] == "1"
     assert encode(7) == {"type": "integer", "value": "7"}
-    assert encode(1.5) == {"type": "float", "value": "1.5"}
+    # libSQL v2 wants floats as JSON numbers, not strings: sending "1.5"
+    # fails the whole push with `invalid type: string, expected f64`.
+    assert encode(1.5) == {"type": "float", "value": 1.5}
     assert encode("x") == {"type": "text", "value": "x"}
     assert decode({"type": "integer", "value": "7"}) == 7
-    assert decode({"type": "float", "value": "1.5"}) == 1.5
+    assert decode({"type": "float", "value": 1.5}) == 1.5
     assert decode({"type": "null"}) is None
+
+
+def test_payload_floats_serialise_as_json_numbers():
+    body = payload([("SELECT ?", [20.0])])
+    arg = body["requests"][0]["stmt"]["args"][0]
+    assert arg["type"] == "float" and arg["value"] == 20.0
+    assert isinstance(arg["value"], float)
+    # Must survive the wire encoding; a string here is the production failure.
+    assert '"value": 20.0' in json.dumps(body)
 
 
 def test_endpoint_normalises_libsql_urls():

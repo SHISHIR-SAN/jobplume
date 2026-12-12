@@ -24,6 +24,17 @@ COUNTRY_NAMES = {
     "mexico": "MX", "argentina": "AR", "switzerland": "CH", "sweden": "SE",
     "norway": "NO", "denmark": "DK", "finland": "FI", "belgium": "BE",
     "austria": "AT", "israel": "IL", "turkey": "TR", "egypt": "EG",
+    "colombia": "CO", "chile": "CL", "peru": "PE", "uruguay": "UY",
+    "ecuador": "EC", "bolivia": "BO", "paraguay": "PY", "venezuela": "VE",
+    "costa rica": "CR", "panama": "PA", "guatemala": "GT",
+    "dominican republic": "DO", "czech republic": "CZ", "czechia": "CZ",
+    "romania": "RO", "ukraine": "UA", "hungary": "HU", "greece": "GR",
+    "bulgaria": "BG", "croatia": "HR", "serbia": "RS", "estonia": "EE",
+    "latvia": "LV", "lithuania": "LT", "slovakia": "SK", "slovenia": "SI",
+    "taiwan": "TW", "hong kong": "HK", "thailand": "TH", "qatar": "QA",
+    "kuwait": "KW", "bahrain": "BH", "oman": "OM", "jordan": "JO",
+    "lebanon": "LB", "ghana": "GH", "uganda": "UG", "tanzania": "TZ",
+    "morocco": "MA", "tunisia": "TN",
 }
 
 # Unambiguous uppercase country codes seen in location strings. Deliberately
@@ -31,6 +42,65 @@ COUNTRY_NAMES = {
 LOCATION_CODES = {
     "US": "US", "USA": "US", "U.S.": "US", "U.S.A.": "US",
     "UK": "GB", "UAE": "AE", "U.A.E.": "AE",
+}
+
+# A two-letter US state after a comma ("New York, NY", "Washington, DC").
+# This is the single biggest source of false "worldwide" matches: ATS feeds
+# routinely ship a city + state and omit the country.
+US_STATE_CODES = {
+    "AL", "AK", "AZ", "AR", "CA", "CO", "CT", "DE", "FL", "GA", "HI", "ID",
+    "IL", "IA", "KS", "KY", "LA", "ME", "MD", "MA", "MI", "MN", "MS", "MO",
+    "MT", "NE", "NV", "NH", "NJ", "NM", "NY", "NC", "ND", "OH", "OK", "OR",
+    "PA", "RI", "SC", "SD", "TN", "TX", "UT", "VT", "VA", "WA", "WV", "WI",
+    "WY", "DC",
+}
+
+US_STATE_NAMES = (
+    "alabama", "alaska", "arizona", "arkansas", "california", "colorado",
+    "connecticut", "delaware", "florida", "georgia", "hawaii", "idaho",
+    "illinois", "indiana", "iowa", "kansas", "kentucky", "louisiana", "maine",
+    "maryland", "massachusetts", "michigan", "minnesota", "mississippi",
+    "missouri", "montana", "nebraska", "nevada", "new hampshire",
+    "new jersey", "new mexico", "new york", "north carolina", "north dakota",
+    "ohio", "oklahoma", "oregon", "pennsylvania", "rhode island",
+    "south carolina", "south dakota", "tennessee", "texas", "utah", "vermont",
+    "virginia", "washington", "west virginia", "wisconsin", "wyoming",
+    "district of columbia",
+)
+
+# Common US/Canada cities used without a country or state suffix.
+US_CITIES = {
+    "new york", "brooklyn", "san francisco", "seattle", "austin", "boston",
+    "chicago", "los angeles", "denver", "atlanta", "washington", "dallas",
+    "houston", "miami", "philadelphia", "phoenix", "san diego", "san jose",
+    "portland", "minneapolis", "detroit", "nashville", "charlotte", "raleigh",
+    "baltimore", "pittsburgh", "cleveland", "columbus", "indianapolis",
+    "salt lake city", "las vegas", "orlando", "tampa", "st. louis",
+    "saint louis", "sacramento", "oakland", "jersey city", "arlington",
+    "reston", "mclean", "bethesda", "sunnyvale", "mountain view", "palo alto",
+    "menlo park", "redwood city", "cupertino", "santa clara", "irvine",
+    "plano", "frisco", "boulder",
+}
+
+CA_PROVINCES = {
+    "ON", "BC", "AB", "QC", "MB", "SK", "NS", "NB", "NL", "PE",
+}
+CA_CITIES = {"toronto", "vancouver", "montreal", "ottawa", "calgary",
+             "edmonton", "winnipeg", "halifax", "quebec city"}
+
+# City-only locations that carry a clear country, for feeds that omit it.
+CITY_COUNTRIES = {
+    "bogota": "CO", "bogotá": "CO", "medellin": "CO", "medellín": "CO",
+    "mexico city": "MX", "sao paulo": "BR", "são paulo": "BR",
+    "buenos aires": "AR", "santiago": "CL", "lima": "PE",
+    "london": "GB", "paris": "FR", "berlin": "DE", "madrid": "ES",
+    "amsterdam": "NL", "dublin": "IE", "singapore": "SG", "dubai": "AE",
+    "tel aviv": "IL", "sydney": "AU", "melbourne": "AU", "auckland": "NZ",
+    "tokyo": "JP", "seoul": "KR", "manila": "PH", "jakarta": "ID",
+    "kuala lumpur": "MY", "ho chi minh": "VN", "hanoi": "VN",
+    "karachi": "PK", "dhaka": "BD", "colombo": "LK", "kathmandu": "NP",
+    "cairo": "EG", "lagos": "NG", "nairobi": "KE", "cape town": "ZA",
+    "johannesburg": "ZA",
 }
 
 INDIA_CITIES = {
@@ -47,12 +117,60 @@ REGIONS = {
     "north america": "NA", "middle east": "ME", "africa": "AF",
 }
 
-WORLDWIDE_TERMS = ("worldwide", "anywhere", "any location", "global remote",
-                   "fully remote", "remote worldwide", "work from anywhere",
-                   "location independent")
+WORLDWIDE_TERMS = ("worldwide", "world-wide", "anywhere", "any location",
+                   "global remote", "remote worldwide", "work from anywhere",
+                   "location independent", "globally remote", "remote - global")
 REMOTE_TERMS = ("remote", "work from home", "wfh", "telecommute", "distributed",
                 "home based", "home-based", "virtual")
 HYBRID_TERMS = ("hybrid", "flexible", "partially remote", "part remote")
+
+# "Fully remote" / "remote-first" are *remote*, not *worldwide*: most US
+# companies use them for a role that still requires US residency. Only these
+# stronger phrases in a description promote an unpinned role to worldwide.
+WORLDWIDE_STRONG = ("worldwide", "world-wide", "work from anywhere",
+                    "anywhere in the world", "global remote", "remote worldwide",
+                    "location independent", "anywhere on earth",
+                    "globally remote", "fully distributed worldwide")
+
+_RESTRICT_COUNTRIES = (
+    "united states|u\\.s\\.a\\.|u\\.s\\.|usa|us|"
+    "united kingdom|u\\.k\\.|uk|england|"
+    "canada|australia|germany|france|netherlands|spain|ireland|singapore|"
+    "india|european union|eu"
+)
+_RESTRICT_MAP = {
+    "united states": "US", "u.s.a.": "US", "u.s.": "US", "usa": "US", "us": "US",
+    "united kingdom": "GB", "u.k.": "GB", "uk": "GB", "england": "GB",
+    "canada": "CA", "australia": "AU", "germany": "DE", "france": "FR",
+    "netherlands": "NL", "spain": "ES", "ireland": "IE", "singapore": "SG",
+    "india": "IN", "european union": "EU", "eu": "EU",
+}
+
+# Restriction sentences only. Incidental mentions ("our teams in the US") must
+# not pin a role; "must be based in the US" must.
+_RESTRICT_PATTERNS = (
+    re.compile(r"\b(?:must|only|required?|need(?:s)?)\s+(?:to\s+)?(?:be\s+)?"
+               r"(?:based|located|resid\w*|liv\w*)\s+(?:in|within)\s+(?:the\s+)?"
+               rf"({_RESTRICT_COUNTRIES})(?![A-Za-z])"),
+    re.compile(r"\b(?:authorized|eligible|permitted|able)\s+to\s+work\s+in\s+"
+               rf"(?:the\s+)?({_RESTRICT_COUNTRIES})(?![A-Za-z])"),
+    re.compile(r"\b(?:open|available|limited)\s+(?:only\s+)?to\s+"
+               r"(?:candidates|applicants|residents)\s+(?:in|from|within)\s+"
+               rf"(?:the\s+)?({_RESTRICT_COUNTRIES})(?![A-Za-z])"),
+    re.compile(r"\bonly\s+considering\s+(?:candidates|applicants)\s+"
+               rf"(?:in|from|within)\s+(?:the\s+)?({_RESTRICT_COUNTRIES})(?![A-Za-z])"),
+    re.compile(r"\bremote\s+(?:in|within|inside)\s+(?:the\s+)?"
+               rf"({_RESTRICT_COUNTRIES})(?![A-Za-z])"),
+    re.compile(r"\bremote\s*[-–(]\s*"
+               rf"({_RESTRICT_COUNTRIES})(?![A-Za-z])"),
+    re.compile(r"\b(?:this|the)\s+(?:role|position|job)\s+is\s+"
+               rf"(?:based|located)\s+in\s+(?:the\s+)?({_RESTRICT_COUNTRIES})(?![A-Za-z])"),
+    re.compile(r"\b(?:us|u\.s\.|usa)\s+remote\b"),
+    re.compile(r"\b(?:us|u\.s\.|usa|united states)[- ]"
+               r"(?:based|only|residents?|citizens?)\b"),
+    re.compile(r"\b(?:must|need(?:s)?\s+to)\s+(?:be\s+)?(?:a\s+)?"
+               r"(us|u\.s\.)\s+(?:citizen|resident|person)\b"),
+)
 
 
 @dataclass
@@ -86,8 +204,36 @@ def _country_from_location(raw: str | None) -> str | None:
     for name, code in COUNTRY_NAMES.items():
         if re.search(rf"\b{re.escape(name)}\b", loc):
             return code
+    # India city/state shorthand before US state codes, so "Pune, IN" (India)
+    # is not mistaken for Indiana.
     if any(re.search(rf"\b{re.escape(c)}\b", loc) for c in INDIA_CITIES):
         return "IN"
+    if re.search(rf",\s*({'|'.join(sorted(US_STATE_CODES))})\b", raw, re.I):
+        return "US"
+    if any(re.search(rf"\b{re.escape(s)}\b", loc) for s in US_STATE_NAMES):
+        return "US"
+    if re.search(rf",\s*({'|'.join(sorted(CA_PROVINCES))})\b", raw, re.I):
+        return "CA"
+    if any(re.search(rf"\b{re.escape(c)}\b", loc) for c in US_CITIES):
+        return "US"
+    if any(re.search(rf"\b{re.escape(c)}\b", loc) for c in CA_CITIES):
+        return "CA"
+    for city, cc in CITY_COUNTRIES.items():
+        if re.search(rf"\b{re.escape(city)}\b", loc):
+            return cc
+    return None
+
+
+def _country_from_restriction(desc: str) -> str | None:
+    """Country pinned by an explicit eligibility sentence in the description."""
+    if not desc:
+        return None
+    for pattern in _RESTRICT_PATTERNS:
+        m = pattern.search(desc)
+        if not m:
+            continue
+        token = (m.group(1) if m.groups() else "us").strip().lower()
+        return _RESTRICT_MAP.get(token, "US")
     return None
 
 
@@ -103,10 +249,13 @@ def classify(job) -> GeoInfo:
         is_remote = True
     is_hybrid = any(t in blob for t in HYBRID_TERMS)
 
-    # explicit country from the connector, else from the location field only
+    # explicit country from the connector, else from the location field only,
+    # else from an explicit eligibility sentence in the description
     country = (job.country_code or "").upper() or None
     if not country:
         country = _country_from_location(job.location)
+    if not country:
+        country = _country_from_restriction(desc)
 
     # regions are also location-only: a JD mentioning "Asia" must not relabel a
     # US role as APAC.
@@ -116,8 +265,11 @@ def classify(job) -> GeoInfo:
             region = code
             break
 
-    # worldwide wins over a weak region mention only if no country is pinned
-    if any(t in blob for t in WORLDWIDE_TERMS) and not country:
+    # Promote to worldwide only on a strong signal. "Fully remote" in a JD is
+    # not one: it routinely describes a US-only role.
+    loc_worldwide = any(t in loc for t in WORLDWIDE_TERMS)
+    desc_worldwide = any(t in desc for t in WORLDWIDE_STRONG)
+    if (loc_worldwide or desc_worldwide) and not country:
         return GeoInfo("worldwide", None, region, True, is_hybrid, loc)
 
     if country:

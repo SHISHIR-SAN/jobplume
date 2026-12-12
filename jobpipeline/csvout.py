@@ -37,6 +37,18 @@ def run_path(outdir: str | Path = "artifacts", suffix: str = "jobs") -> Path:
     return Path(outdir) / f"{suffix}-{ts}.csv"
 
 
+def _age_hours(posted_at) -> float | None:
+    if not posted_at:
+        return None
+    try:
+        dt = datetime.fromisoformat(str(posted_at))
+        if dt.tzinfo is None:
+            dt = dt.replace(tzinfo=timezone.utc)
+        return round((datetime.now(timezone.utc) - dt).total_seconds() / 3600, 1)
+    except (TypeError, ValueError):
+        return None
+
+
 def rows_from_queued(queued) -> list[dict]:
     out = []
     for r in queued:
@@ -46,7 +58,7 @@ def rows_from_queued(queued) -> list[dict]:
             "title": r["title"],
             "company": r["company"],
             "location": r["location"],
-            "remote_scope": None,
+            "remote_scope": r["remote_scope"],
             "seniority": r["seniority_band"],
             "function": r["function"],
             "domain": r["domain"],
@@ -57,7 +69,7 @@ def rows_from_queued(queued) -> list[dict]:
             "pay_basis": r["salary_basis"],
             "source": r["source"],
             "posted_at": _fmt_dt(r["posted_at"]),
-            "age_hours": None,
+            "age_hours": _age_hours(r["posted_at"]),
             "apply_url": r["apply_url"],
             "url": r["url"],
             "quality": r["job_quality"],

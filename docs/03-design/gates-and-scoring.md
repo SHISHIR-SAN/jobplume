@@ -118,6 +118,23 @@ if scope == country:XX and XX != IN:  reject("geo","country_pinned")
 if scope == unknown and is_remote:    reject("geo","unverifiable_remote")
 ```
 
+Two rules keep this honest:
+
+- **Country detection is location-first.** A city alone is enough when it is
+  unambiguous (`New York, NY`, `Washington, DC`, `Bogotá, Colombia`,
+  `Toronto, ON`); the description is consulted only for an explicit eligibility
+  sentence ("must be based in the US", "authorized to work in the EU").
+- **"Fully remote" is not "worldwide."** It is the most common phrase in US-only
+  postings. A role becomes Lane A only when the location says worldwide/anywhere,
+  or the description says "work from anywhere (in the world)", "location
+  independent", "remote worldwide", etc. A bare `Remote` stays
+  `unverifiable_remote` and is rejected.
+
+This is deliberately conservative: a missed global role costs one lead; an
+ineligible country-pinned role costs an application and pollutes the digest.
+Operators who want the broader pool can set
+`geo.lane_a.require_worldwide: false` and accept unknown-scope remote roles.
+
 Reuse and extend `worker._restricted_geo()` — it already implements the
 anchor-phrase + country-extraction logic and is covered by tests.
 

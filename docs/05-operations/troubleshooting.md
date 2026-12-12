@@ -26,6 +26,53 @@ six queries (`JSP_JOPSPY_SITES`, `JSP_JOPSPY_MAX_QUERIES`).
 
 A scan is expected to take **8–12 minutes** end to end; the job timeout is 45.
 
+## Step 0.6 — `turso push skipped`
+
+The scan can finish green while the database is empty. The tell is:
+
+```
+turso pull: criteria=0 jobs=0 user_jobs=0
+turso push skipped: turso HTTP 400: ... invalid type: string "20.0", expected f64
+```
+
+That exact error is a **protocol encoding bug**, not a bad token. libSQL's v2
+HTTP API wants `float` values as JSON numbers; sending `"20.0"` as a string
+rejects the whole batch. Fixed in `jobpipeline/turso.py` (`encode`). After the
+fix, a successful run prints:
+
+```
+turso pull: criteria=1 jobs=43 user_jobs=43
+turso push: jobs=43 user_jobs=43 runs=1 sources=12
+```
+
+Verify from the dashboard host or locally:
+
+```bash
+turso db shell jobplume \
+  "select (select count(*) from jobs) jobs,
+          (select count(*) from user_jobs) user_jobs,
+          (select count(*) from criteria) criteria;"
+```
+
+`criteria=0` after a "successful" push means the push never landed. Fix the
+error, then **re-run the scan**; the local DB cache is restored, so the existing
+jobs are pushed without re-scraping everything.
+
+## Step 0.7 — The digest has far-away jobs
+
+`geo` is the second-biggest reject bucket after freshness, and it is intentionally
+conservative (see `docs/03-design/gates-and-scoring.md`):
+
+- `country_pinned` — the posting names a country other than India (US, Canada,
+  Colombia…). Rejected.
+- `unverifiable_remote` — location is just "Remote" and nothing proves worldwide
+  eligibility. Rejected by default.
+- `region_pinned` — "Remote, EMEA" etc. Only APAC is allowed by default.
+
+A role that says "fully remote" is **not** worldwide; most US companies use
+that phrase for a US-only role. To audit the rejects, read the `geo` column in
+the run report or the CSV `reject_stage`/`reject_reason` columns.
+
 ## Step 1 — Read the counters table
 
 Every run stores, per source:

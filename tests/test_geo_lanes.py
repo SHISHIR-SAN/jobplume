@@ -69,3 +69,71 @@ def test_asia_mentioned_in_jd_does_not_make_us_job_apac():
                          description="We support customers across Asia."))
     assert info.region is None
     assert info.country == "US"
+
+
+# --- regression guards for the first real digest ---------------------------
+# ATS feeds often ship a city + state/country and a JD that says "fully
+# remote". Those must stay country-pinned, not become "worldwide".
+
+def test_bogota_colombia_is_country_pinned():
+    info = classify(make(location="Bogotá, Colombia", is_remote=True,
+                         description="This is a fully remote role."))
+    assert info.country == "CO"
+    assert lane_for(info, criteria_mod.load())[1] == "geo:country_pinned"
+
+
+def test_new_york_state_suffix_is_us_without_country_name():
+    info = classify(make(location="New York, NY", is_remote=True,
+                         description="Fully remote. Work from anywhere in your state."))
+    assert info.country == "US"
+    assert lane_for(info, criteria_mod.load())[1] == "geo:country_pinned"
+
+
+def test_washington_dc_is_us():
+    info = classify(make(location="Washington, DC", is_remote=True,
+                         description="Remote-first team."))
+    assert info.country == "US"
+
+
+def test_india_city_with_in_suffix_is_not_indiana():
+    info = classify(make(location="Pune, IN", is_remote=True))
+    assert info.country == "IN"
+
+
+def test_fully_remote_alone_is_not_worldwide():
+    info = classify(make(location="Remote", is_remote=True,
+                         description="This is a fully remote position."))
+    assert info.scope == "unknown"
+    assert lane_for(info, criteria_mod.load())[1] == "geo:unverifiable_remote"
+
+
+def test_work_from_anywhere_in_world_promotes_to_worldwide():
+    info = classify(make(location="Remote", is_remote=True,
+                         description="You may work from anywhere in the world."))
+    assert info.scope == "worldwide"
+    assert lane_for(info, criteria_mod.load()) == ("global_remote", None)
+
+
+def test_us_only_restriction_in_description_pins_country():
+    info = classify(make(location="Remote", is_remote=True,
+                         description="Must be based in the United States."))
+    assert info.country == "US"
+    assert lane_for(info, criteria_mod.load())[1] == "geo:country_pinned"
+
+
+def test_authorized_to_work_in_us_pins_country():
+    info = classify(make(location="Remote", is_remote=True,
+                         description="Candidates must be authorized to work in the US."))
+    assert info.country == "US"
+
+
+def test_incidental_us_mention_does_not_pin():
+    info = classify(make(location="Remote", is_remote=True,
+                         description="We have customers in the US and Europe."))
+    assert info.country is None
+
+
+def test_toronto_province_suffix_is_canada():
+    info = classify(make(location="Toronto, ON", is_remote=True))
+    assert info.country == "CA"
+    assert lane_for(info, criteria_mod.load())[1] == "geo:country_pinned"

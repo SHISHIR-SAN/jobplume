@@ -7,6 +7,7 @@ batch. Local runs keep using fast sqlite3.
 from __future__ import annotations
 
 import json
+import math
 from dataclasses import dataclass
 from typing import Any, Iterable, Sequence
 
@@ -19,7 +20,7 @@ class TursoError(RuntimeError):
     pass
 
 
-def encode(value: Any) -> dict[str, str]:
+def encode(value: Any) -> dict[str, Any]:
     if value is None:
         return {"type": "null"}
     if isinstance(value, bool):
@@ -27,7 +28,12 @@ def encode(value: Any) -> dict[str, str]:
     if isinstance(value, int):
         return {"type": "integer", "value": str(value)}
     if isinstance(value, float):
-        return {"type": "float", "value": repr(value)}
+        # libSQL's v2 protocol requires float values as JSON *numbers* (f64).
+        # Encoding repr(value) sends a JSON string and the whole pipeline is
+        # rejected with: invalid type: string "20.0", expected f64.
+        if not math.isfinite(value):
+            return {"type": "null"}
+        return {"type": "float", "value": value}
     return {"type": "text", "value": str(value)}
 
 

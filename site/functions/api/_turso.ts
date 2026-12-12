@@ -3,7 +3,7 @@
 
 import { ApiError, requireEnv, type Env } from './_http'
 
-type Value = { type: string; value?: string | null }
+type Value = { type: string; value?: string | number | null }
 type Cell = { type: string; value: string | null }
 type Result = {
   type: 'ok' | 'error'
@@ -28,9 +28,11 @@ function encode(value: unknown): Value {
   if (value === null || value === undefined) return { type: 'null' }
   if (typeof value === 'boolean') return { type: 'integer', value: value ? '1' : '0' }
   if (typeof value === 'number') {
+    // v2 protocol: float values must be JSON numbers (not strings), otherwise
+    // libSQL rejects the whole request with `invalid type: string, expected f64`.
     return Number.isInteger(value)
       ? { type: 'integer', value: String(value) }
-      : { type: 'float', value: String(value) }
+      : { type: 'float', value }
   }
   return { type: 'text', value: String(value) }
 }
