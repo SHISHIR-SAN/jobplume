@@ -87,6 +87,11 @@ def evaluate(job: Job, criteria, taxonomy, now: datetime | None = None,
     max_age = int(criteria.freshness.get("max_age_days", 14))
     per_source = criteria.freshness.get("per_source") or {}
     max_age = int(per_source.get(job.source, max_age))
+    # A per-source window can be generous (ATS feeds list evergreen roles), but
+    # never let it exceed the hard ceiling. Applying to stale-but-open postings
+    # wastes applications.
+    hard_max = int(criteria.freshness.get("hard_max_age_days", max_age))
+    max_age = min(max_age, hard_max)
     age = job.age_hours(now)
     if age is not None and age > max_age * 24:
         return GateOutcome(False, "freshness", f"older_than_{max_age}d", parsed=parsed)
@@ -105,6 +110,11 @@ def evaluate(job: Job, criteria, taxonomy, now: datetime | None = None,
         return GateOutcome(False, "function", "no_function_match", parsed=parsed, quality=quality)
     if parsed.function_score < 0.40:
         return GateOutcome(False, "function", "unparsed", parsed=parsed, quality=quality)
+    # A JD that merely mentions "operations"/"quality" must not turn a Financial
+    # Analyst or PR Manager into a target function. Only a title hit (0.75/1.0)
+    # is allowed through the hard gate; body-only matches (0.55) go to review.
+    if parsed.function_score < 0.70:
+        return GateOutcome(False, "function", "body_only_match", parsed=parsed, quality=quality)
     if parsed.function not in criteria.functions:
         return GateOutcome(False, "function", parsed.function, parsed=parsed, quality=quality)
     if parsed.domain and criteria.domain_strict(parsed.domain) and parsed.domain not in criteria.domains:

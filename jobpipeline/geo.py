@@ -88,6 +88,11 @@ CA_PROVINCES = {
 CA_CITIES = {"toronto", "vancouver", "montreal", "ottawa", "calgary",
              "edmonton", "winnipeg", "halifax", "quebec city"}
 
+# US-centric location phrases that are not cities or states.
+US_REGION_PHRASES = ("east coast", "west coast", "eastern time",
+                     "pacific time", "eastern standard time",
+                     "pacific standard time")
+
 # City-only locations that carry a clear country, for feeds that omit it.
 CITY_COUNTRIES = {
     "bogota": "CO", "bogotá": "CO", "medellin": "CO", "medellín": "CO",
@@ -214,6 +219,8 @@ def _country_from_location(raw: str | None) -> str | None:
         return "US"
     if re.search(rf",\s*({'|'.join(sorted(CA_PROVINCES))})\b", raw, re.I):
         return "CA"
+    if any(re.search(rf"\b{re.escape(p)}\b", loc) for p in US_REGION_PHRASES):
+        return "US"
     if any(re.search(rf"\b{re.escape(c)}\b", loc) for c in US_CITIES):
         return "US"
     if any(re.search(rf"\b{re.escape(c)}\b", loc) for c in CA_CITIES):

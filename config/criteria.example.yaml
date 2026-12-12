@@ -101,7 +101,9 @@ pay:
 
 freshness:
   max_age_days: 14
-  per_source: { linkedin: 10, indeed: 10, naukri: 7, greenhouse: 30, lever: 30, ashby: 30, workday: 30, jobspy: 10 }
+  # Per-source windows may be more generous, but never beyond this ceiling.
+  hard_max_age_days: 14
+  per_source: { linkedin: 10, indeed: 10, naukri: 7, greenhouse: 14, lever: 14, ashby: 14, workday: 14, jobspy: 10 }
   on_missing_posted_at: deprioritize
 
 quality:
