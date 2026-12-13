@@ -102,9 +102,8 @@ geo:
     allow_region_remote: true
     # If true, aspirational functions can pass with country-pinned remote (Lane A relaxed)
     aspirational_relaxed: true
-    # If true, primary functions can also pass with country-pinned remote
-    # (many "Remote, US" jobs actually hire globally)
-    primary_relaxed: true
+    # primary_relaxed: false  -- DO NOT ENABLE. Primary functions need worldwide scope.
+    # "Remote, US" jobs are NOT worldwide. They are US-only.
   lane_b:
     enabled: true
     countries: [IN, AE, SA, QA, KW, BH, OM]
@@ -159,6 +158,19 @@ negative_keywords:
   - data entry
   - typing job
   - insurance sales
+  - "us only"
+  - "united states only"
+  - "usa only"
+  - "u.s. only"
+  - "u.s.a. only"
+  - "us citizens"
+  - "us residents"
+  - "authorized to work in the us"
+  - "authorized to work in united states"
+  - "must be located in the us"
+  - "must be based in the us"
+  - "us-based only"
+  - "united states-based"
 
 scoring:
   threshold: 45

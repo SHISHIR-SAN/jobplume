@@ -67,10 +67,20 @@ def local_score(job, criteria, parsed, now) -> tuple[float, dict]:
     )
     score += criteria.boost_for(parsed.domain)
 
-    # Aspirational function boost: if matched function is aspirational (not primary),
-    # add a moderate boost so these jobs rank higher but don't dominate Tier A.
+    # Primary function boost: significant boost for resume-matched functions
+    if parsed.function and parsed.function in criteria.primary_functions:
+        score += 25.0  # strong boost for primary functions
+
+    # Aspirational function boost: moderate boost for learning-interest matches
     if parsed.function and parsed.function in criteria.aspirational_functions:
-        score += 10.0  # moderate boost for learning-interest matches
+        score += 10.0
+
+    # Geo diversity boost: prefer non-US for primary functions (avoid US-only flood)
+    if parsed.function and parsed.function in criteria.primary_functions:
+        geo = getattr(job, 'remote_scope', None)
+        country = getattr(job, 'country_code', None)
+        if geo == "country" and country == "US":
+            score -= 15.0  # penalize US-only for primary functions
 
     score = max(0.0, min(100.0, score))
     return round(score, 1), {
