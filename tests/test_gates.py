@@ -108,7 +108,8 @@ def test_negative_keyword_rejected(crit, tax):
 
 
 def test_stale_job_rejected(crit, tax):
-    old = datetime.now(timezone.utc) - timedelta(days=40)
+    # hard_max_age_days is now 60; use 70 days to trigger rejection
+    old = datetime.now(timezone.utc) - timedelta(days=70)
     out = evaluate(make_job(posted_at=old), crit, tax)
     assert not out.accepted and out.stage == "freshness"
 

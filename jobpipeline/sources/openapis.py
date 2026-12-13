@@ -173,37 +173,12 @@ class RemoteOKSource(Source):
         return out
 
 
-class ArbeitnowSource(Source):
-    name = "arbeitnow"
-    category = "boards"
-
-    def fetch(self, criteria, budget: int | None = None) -> list[Job]:
-        self._reset()
-        try:
-            data = fetch_json("https://www.arbeitnow.com/api/job-board-api",
-                              source=self.name, timeout=30)
-        except SourceError as e:
-            self._err(str(e))
-            return []
-        out: list[Job] = []
-        for j in (data or {}).get("data", []):
-            self.last_stats["fetched"] += 1
-            out.append(Job(
-                title=j.get("title") or "",
-                company=j.get("company_name") or "",
-                url=j.get("url") or "",
-                source=self.name,
-                description=strip_html(j.get("description")),
-                location=j.get("location") or "",
-                is_remote=bool(j.get("remote")),
-                salary=extract_salary(j.get("description"), default_currency="EUR"),
-                posted_at=parse_dt(j.get("created_at")),
-                source_job_id=str(j.get("slug") or ""),
-            ))
-            if budget and len(out) >= budget:
-                break
-        self.last_stats["returned"] = len(out)
-        return out
+# class ArbeitnowSource(Source):
+#     name = "arbeitnow"
+#     category = "boards"
+#     # REMOVED: European location-based hiring (Netherlands/Germany/EU).
+#     # API returns `remote: true` but location is country-specific.
+#     # Not worldwide remote — false positives in Lane A.
 
 
 OPENAPI_SOURCES = {
@@ -211,5 +186,4 @@ OPENAPI_SOURCES = {
     "himalayas": HimalayasSource,
     "jobicy": JobicySource,
     "remoteok": RemoteOKSource,
-    "arbeitnow": ArbeitnowSource,
 }

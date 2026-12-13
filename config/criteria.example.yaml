@@ -120,8 +120,19 @@ pay:
 freshness:
   max_age_days: 14
   # Per-source windows may be more generous, but never beyond this ceiling.
-  hard_max_age_days: 14
-  per_source: { linkedin: 10, indeed: 10, naukri: 7, greenhouse: 14, lever: 14, ashby: 14, workday: 14, jobspy: 10 }
+  hard_max_age_days: 60
+  per_source:
+    greenhouse: 60
+    lever: 60
+    ashby: 60
+    workday: 60
+    jobspy: 10
+    remotive: 14
+    himalayas: 14
+    jobicy: 14
+    remoteok: 14
+    jooble: 14
+    findwork: 14
   on_missing_posted_at: deprioritize
 
 quality:
@@ -163,7 +174,7 @@ sources:
   budgets:
     jooble_per_day: 100
     workday_slugs_per_run: 400
-    ats_slugs_per_run: 600
+    ats_slugs_per_run: 2000
     jobspy_per_run: 6
     findwork_per_run: 4
     scraper_pages_per_run: 200
