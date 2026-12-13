@@ -55,13 +55,31 @@ profile:
     - process
 
 functions:
-  - ai_training_annotation
-  - qa_quality
-  - customer_success
-  - trust_and_safety
-  - operations
-  - kyc_transactions
-  - inside_sales_bd
+  primary:
+    - ai_training_annotation
+    - qa_quality
+    - customer_success
+    - trust_and_safety
+    - operations
+    - kyc_transactions
+    - inside_sales_bd
+    - team_lead_management
+    - fraud_compliance
+    - gis_geospatial
+    - process_excellence
+    - operations_management
+    - ai_program_management
+  aspirational:
+    - frontend_engineering
+    - backend_engineering
+    - full_stack_engineering
+    - devops_platform_engineering
+    - cloud_engineering
+    - site_reliability_engineering
+    - infrastructure_engineering
+    - data_engineering
+    - data_analysis
+    - technical_support_engineering
 
 domains:
   ai_data_annotation: { boost: 15, strict: false }

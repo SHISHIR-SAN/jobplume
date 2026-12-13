@@ -10,15 +10,38 @@
 const $ = (sel, root = document) => root.querySelector(sel);
 const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
 
-const KNOWN_FUNCTIONS = [
+const KNOWN_FUNCTIONS_PRIMARY = [
   ['ai_training_annotation', 'AI training / annotation'],
-  ['customer_success', 'Customer success'],
   ['qa_quality', 'QA / quality'],
+  ['customer_success', 'Customer success'],
   ['trust_and_safety', 'Trust & safety'],
   ['operations', 'Operations'],
   ['kyc_transactions', 'KYC / transactions'],
   ['inside_sales_bd', 'Inside sales / BD'],
+  ['team_lead_management', 'Team lead / management'],
+  ['fraud_compliance', 'Fraud / compliance / risk'],
+  ['gis_geospatial', 'GIS / geospatial / mapping'],
+  ['process_excellence', 'Process excellence / CI'],
+  ['operations_management', 'Operations management'],
+  ['ai_program_management', 'AI program / RLHF lead'],
 ];
+
+const KNOWN_FUNCTIONS_ASPIRATIONAL = [
+  ['frontend_engineering', 'Frontend engineering'],
+  ['backend_engineering', 'Backend engineering'],
+  ['full_stack_engineering', 'Full stack engineering'],
+  ['devops_platform_engineering', 'DevOps / Platform engineering'],
+  ['cloud_engineering', 'Cloud engineering'],
+  ['site_reliability_engineering', 'Site reliability engineering'],
+  ['infrastructure_engineering', 'Infrastructure / systems'],
+  ['data_engineering', 'Data engineering'],
+  ['data_analysis', 'Data analysis / analytics'],
+  ['technical_support_engineering', 'Technical support engineering'],
+];
+
+function KNOWN_FUNCTIONS() {
+  return [...KNOWN_FUNCTIONS_PRIMARY, ...KNOWN_FUNCTIONS_ASPIRATIONAL];
+}
 
 const BANDS = [
   ['lead_manager', 'Lead / Manager'],
@@ -434,15 +457,23 @@ function renderCriteria() {
   }
   $('#criteria-version').textContent = `v${state.criteria.version}`;
 
-  const allFunctions = [...KNOWN_FUNCTIONS];
-  for (const key of (doc.functions || [])) {
-    if (!allFunctions.some(([known]) => known === key)) {
-      allFunctions.push([key, key.replace(/_/g, ' ')]);
-    }
-  }
-  const functions = allFunctions.map(([key, label]) => `
-    <label class="check">
-      <input type="checkbox" name="fn" value="${esc(key)}" ${doc.functions?.includes(key) ? 'checked' : ''} />
+  // Handle both legacy (array) and new (object with primary/aspirational) formats
+  const fns = doc.functions || {};
+  const primaryFns = Array.isArray(fns) ? fns : (fns.primary || []);
+  const aspirationalFns = Array.isArray(fns) ? [] : (fns.aspirational || []);
+
+  // Build checkboxes for primary functions
+  const primaryFuncs = KNOWN_FUNCTIONS_PRIMARY.map(([key, label]) => `
+    <label class="check primary-fn">
+      <input type="checkbox" name="fn_primary" value="${esc(key)}" ${primaryFns.includes(key) ? 'checked' : ''} />
+      <span>${esc(label)}</span>
+      <code>${esc(key)}</code>
+    </label>`).join('');
+
+  // Build checkboxes for aspirational functions
+  const aspirationalFuncs = KNOWN_FUNCTIONS_ASPIRATIONAL.map(([key, label]) => `
+    <label class="check aspirational-fn">
+      <input type="checkbox" name="fn_aspirational" value="${esc(key)}" ${aspirationalFns.includes(key) ? 'checked' : ''} />
       <span>${esc(label)}</span>
       <code>${esc(key)}</code>
     </label>`).join('');
@@ -496,8 +527,13 @@ function renderCriteria() {
   const geo = doc.geo || {};
   form.innerHTML = `
     <div class="panel">
-      <div class="panel-head"><h2>Target functions</h2><span class="muted small">hard gate — a title must match one</span></div>
-      <div class="check-grid">${functions}</div>
+      <div class="panel-head"><h2>Primary functions (hard gate)</h2><span class="muted small">from resume — title must match one</span></div>
+      <div class="check-grid">${primaryFuncs}</div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-head"><h2>Aspirational functions (score boost only)</h2><span class="muted small">learning interests — boosts ranking, not a gate</span></div>
+      <div class="check-grid">${aspirationalFuncs}</div>
     </div>
 
     <div class="panel">
@@ -573,7 +609,13 @@ function collectCriteria() {
   const doc = clone(state.criteria.document);
   const form = $('#criteria-form');
 
-  doc.functions = $$('input[name="fn"]:checked', form).map((input) => input.value);
+  // Save functions in new format: { primary: [], aspirational: [] }
+  const primary = $$('input[name="fn_primary"]:checked', form).map((input) => input.value);
+  const aspirational = $$('input[name="fn_aspirational"]:checked', form).map((input) => input.value);
+  doc.functions = { primary, aspirational };
+
+  // Legacy fallback for backward compatibility
+  doc.functions_flat = [...primary, ...aspirational];
 
   const allow = $$('[data-allow]:checked', form).map((input) => input.dataset.allow);
   const reject = $$('[data-reject]:checked', form).map((input) => input.dataset.reject);
@@ -879,3 +921,4 @@ boot().then(populateFilters).catch((error) => {
   console.error(error);
   toast(error.message, 'error');
 });
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          

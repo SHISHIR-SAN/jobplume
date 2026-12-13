@@ -115,8 +115,16 @@ def evaluate(job: Job, criteria, taxonomy, now: datetime | None = None,
     # is allowed through the hard gate; body-only matches (0.55) go to review.
     if parsed.function_score < 0.70:
         return GateOutcome(False, "function", "body_only_match", parsed=parsed, quality=quality)
-    if parsed.function not in criteria.functions:
-        return GateOutcome(False, "function", parsed.function, parsed=parsed, quality=quality)
+
+    # Primary functions = hard gate (must match)
+    primary_fns = criteria.primary_functions
+    if parsed.function not in primary_fns:
+        # Aspirational functions = score boost only, no hard reject
+        aspirational_fns = criteria.aspirational_functions
+        if parsed.function not in aspirational_fns:
+            return GateOutcome(False, "function", parsed.function, parsed=parsed, quality=quality)
+        # Aspirational match: allow through but mark for scoring boost
+        # (handled in scoring via domain_boost equivalent)
     if parsed.domain and criteria.domain_strict(parsed.domain) and parsed.domain not in criteria.domains:
         return GateOutcome(False, "domain", parsed.domain, parsed=parsed, quality=quality)
 

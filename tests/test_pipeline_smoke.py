@@ -50,9 +50,10 @@ def test_scan_dry_run_counts(crit, monkeypatch):
     result = runner.scan(crit, s, dry_run=True)
     row = result["counters"]["fake"]
     assert row["fetched"] == 3
-    assert row["new"] == 1
-    assert row["seniority"] >= 1      # junior
-    assert row["function"] >= 1       # data engineer
+    # AI Trainer (primary) + Senior Data Engineer (aspirational) both pass
+    assert row["new"] == 2
+    assert row["seniority"] >= 1      # junior rejected
+    assert row["function"] >= 0       # data engineer now aspirational, passes gate
     assert result["tiers"].get("A", 0) + result["tiers"].get("B", 0) >= 1
 
 

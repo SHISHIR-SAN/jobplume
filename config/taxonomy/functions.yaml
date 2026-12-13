@@ -174,14 +174,471 @@ functions:
       - sales development representative
       - business development manager
 
+  # ===== PRIMARY (from resume) =====
+  team_lead_management:
+    label: "Team lead / management"
+    stems:
+      - "team lead"
+      - "team leader"
+      - "tech lead"
+      - "technical lead"
+      - "lead annotat"
+      - "lead qa"
+      - "lead quality"
+      - "sme"
+      - "subject matter expert"
+      - "people lead"
+      - "people manager"
+      - "engineering lead"
+      - "annotation lead"
+      - "qa lead"
+      - "quality lead"
+    strong_titles:
+      - team lead
+      - tech lead
+      - technical lead
+      - qa lead
+      - quality lead
+      - annotation lead
+      - sme
+      - subject matter expert
+      - team leader
+      - people lead
+
+  fraud_compliance:
+    label: "Fraud / compliance / risk"
+    stems:
+      - fraud
+      - compliance
+      - risk
+      - aml
+      - "anti money"
+      - kyc
+      - "penalty"
+      - dispute
+      - chargeback
+      - "financial crime"
+      - "regulatory"
+      - escalation
+      - "banking policy"
+      - "fintech"
+      - neobank
+    strong_titles:
+      - fraud analyst
+      - compliance analyst
+      - risk analyst
+      - aml analyst
+      - kyc analyst
+      - fraud investigator
+      - compliance officer
+      - dispute analyst
+      - escalation analyst
+      - financial crime analyst
+
+  gis_geospatial:
+    label: "GIS / geospatial / mapping"
+    stems:
+      - gis
+      - geospatial
+      - mapping
+      - atlas
+      - "indoor map"
+      - "road network"
+      - navigation
+      - cartograph
+      - spatial
+      - "google maps"
+      - "google atlas"
+      - gis analyst
+    strong_titles:
+      - gis analyst
+      - gis specialist
+      - geospatial analyst
+      - mapping analyst
+      - cartographer
+      - navigation analyst
+      - indoor mapping specialist
+
+  process_excellence:
+    label: "Process excellence / continuous improvement"
+    stems:
+      - "process excellence"
+      - "continuous improvement"
+      - "process improvement"
+      - "six sigma"
+      - lean
+      - kaizen
+      - "root cause"
+      - "workflow"
+      - "process design"
+      - "operational excellence"
+      - "business process"
+      - bpm
+      - "process analyst"
+      - "process engineer"
+    strong_titles:
+      - process excellence lead
+      - process improvement lead
+      - continuous improvement lead
+      - six sigma black belt
+      - six sigma green belt
+      - process analyst
+      - process engineer
+      - operational excellence lead
+
+  operations_management:
+    label: "Operations management / service delivery"
+    stems:
+      - "operations manager"
+      - "operations lead"
+      - "service delivery"
+      - "service management"
+      - "operational"
+      - "cross functional"
+      - "cross-functional"
+      - "sla"
+      - "service level"
+      - "incident management"
+      - "change management"
+      - "capacity planning"
+      - "vendor management"
+      - "business operations"
+    strong_titles:
+      - operations manager
+      - operations lead
+      - service delivery manager
+      - service delivery lead
+      - business operations manager
+      - operational excellence manager
+
+  ai_program_management:
+    label: "AI program management / RLHF lead"
+    stems:
+      - "rlhf"
+      - "reinforcement learning"
+      - "human feedback"
+      - "model evaluation"
+      - "model quality"
+      - "ai program"
+      - "ai project"
+      - "red team"
+      - "redteam"
+      - "adversarial"
+      - "sft"
+      - "supervised fine"
+      - "chain of thought"
+      - "cot"
+      - "factuality"
+      - "reasoning evaluation"
+      - "ground truth"
+      - "data quality"
+    strong_titles:
+      - rlhf lead
+      - rlhf program manager
+      - model evaluation lead
+      - ai program manager
+      - ai project manager
+      - red team lead
+      - adversarial testing lead
+      - data quality lead
+      - ground truth lead
+
+  # ===== ASPIRATIONAL (learning path) =====
+  frontend_engineering:
+    label: "Frontend engineering"
+    stems:
+      - frontend
+      - "front end"
+      - react
+      - vue
+      - angular
+      - "ui devel"
+      - "web devel"
+      - javascript
+      - typescript
+      - css
+      - html
+      - responsive
+      - "single page"
+      - spa
+      - nextjs
+      - next.js
+      - nuxt
+      - svelte
+      - tailwind
+      - "ui engineer"
+      - "front end engineer"
+    strong_titles:
+      - frontend engineer
+      - frontend developer
+      - react developer
+      - vue developer
+      - angular developer
+      - ui engineer
+      - web developer
+      - nextjs developer
+      - typescript developer
+
+  backend_engineering:
+    label: "Backend engineering"
+    stems:
+      - backend
+      - "back end"
+      - "api devel"
+      - "server side"
+      - microservice
+      - django
+      - flask
+      - fastapi
+      - "spring boot"
+      - "node.js"
+      - express
+      - golang
+      - "go devel"
+      - "java devel"
+      - "python devel"
+      - "c# devel"
+      - ".net"
+      - "rest api"
+      - graphql
+      - grpc
+      - database
+      - postgresql
+      - mongodb
+      - redis
+    strong_titles:
+      - backend engineer
+      - backend developer
+      - api engineer
+      - python developer
+      - java developer
+      - go developer
+      - node developer
+      - api developer
+      - server engineer
+
+  full_stack_engineering:
+    label: "Full stack engineering"
+    stems:
+      - fullstack
+      - "full stack"
+      - "end to end"
+      - mern
+      - mean
+      - "django react"
+      - "rails react"
+      - "full stack"
+      - "fullstack"
+    strong_titles:
+      - full stack engineer
+      - full stack developer
+      - fullstack engineer
+      - fullstack developer
+      - full stack software engineer
+
+  devops_platform_engineering:
+    label: "DevOps / Platform engineering"
+    stems:
+      - devops
+      - "platform engineer"
+      - "ci/cd"
+      - kubernetes
+      - k8s
+      - docker
+      - terraform
+      - ansible
+      - jenkins
+      - "github actions"
+      - "gitlab ci"
+      - argo
+      - helm
+      - "infrastructure as code"
+      - iac
+      - prometheus
+      - grafana
+      - datadog
+      - "build pipeline"
+      - "deployment"
+      - "release engineer"
+    strong_titles:
+      - devops engineer
+      - platform engineer
+      - devops developer
+      - ci/cd engineer
+      - kubernetes engineer
+      - terraform engineer
+      - release engineer
+      - build engineer
+
+  cloud_engineering:
+    label: "Cloud engineering"
+    stems:
+      - "cloud engineer"
+      - "aws engineer"
+      - "gcp engineer"
+      - "azure engineer"
+      - "cloud architect"
+      - "cloud infrastructure"
+      - serverless
+      - lambda
+      - cloudformation
+      - pulumi
+      - "aws certified"
+      - "gcp certified"
+      - "azure certified"
+      - ec2
+      - s3
+      - rds
+      - vpc
+      - cloudrun
+      - cloudfunctions
+    strong_titles:
+      - cloud engineer
+      - aws engineer
+      - gcp engineer
+      - azure engineer
+      - cloud architect
+      - cloud infrastructure engineer
+      - cloud solutions engineer
+
+  site_reliability_engineering:
+    label: "Site reliability engineering"
+    stems:
+      - "site reliability"
+      - sre
+      - "reliability engineer"
+      - observability
+      - monitoring
+      - prometheus
+      - grafana
+      - datadog
+      - pagerduty
+      - "incident response"
+      - "on call"
+      - slo
+      - sli
+      - error budget
+      - "production engineer"
+      - "systems reliability"
+    strong_titles:
+      - site reliability engineer
+      - sre
+      - reliability engineer
+      - observability engineer
+      - production engineer
+      - systems reliability engineer
+
+  infrastructure_engineering:
+    label: "Infrastructure / systems engineering"
+    stems:
+      - "infrastructure engineer"
+      - "systems engineer"
+      - "linux engineer"
+      - "network engineer"
+      - "systems administrator"
+      - sysadmin
+      - "bare metal"
+      - provisioning
+      - "configuration management"
+      - puppet
+      - chef
+      - saltstack
+      - "system design"
+      - "capacity planning"
+      - "disaster recovery"
+    strong_titles:
+      - infrastructure engineer
+      - systems engineer
+      - linux engineer
+      - systems administrator
+      - network engineer
+      - platform infrastructure engineer
+
+  data_engineering:
+    label: "Data engineering"
+    stems:
+      - "data engineer"
+      - "data pipeline"
+      - etl
+      - airflow
+      - spark
+      - kafka
+      - flink
+      - dbt
+      - snowflake
+      - bigquery
+      - redshift
+      - "data warehouse"
+      - "data platform"
+      - "data modeling"
+      - "data quality"
+      - "data ingestion"
+    strong_titles:
+      - data engineer
+      - data pipeline engineer
+      - etl engineer
+      - analytics engineer
+      - data platform engineer
+      - data infrastructure engineer
+
+  data_analysis:
+    label: "Data analysis / business analytics"
+    stems:
+      - "data analyst"
+      - "business analyst"
+      - analytics
+      - "sql analyst"
+      - tableau
+      - looker
+      - "power bi"
+      - "data visualization"
+      - "reporting analyst"
+      - "product analyst"
+      - "marketing analyst"
+      - "financial analyst"
+      - "operations analyst"
+      - python
+      - pandas
+      - numpy
+    strong_titles:
+      - data analyst
+      - business analyst
+      - analytics engineer
+      - sql analyst
+      - product analyst
+      - reporting analyst
+      - financial analyst
+
+  technical_support_engineering:
+    label: "Technical support engineering"
+    stems:
+      - "technical support engineer"
+      - "support engineer"
+      - "l2 support"
+      - "l3 support"
+      - "escalation engineer"
+      - "customer support engineer"
+      - "application support"
+      - "production support"
+      - "incident management"
+      - "tier 2"
+      - "tier 3"
+      - "technical account"
+      - "support escalation"
+    strong_titles:
+      - technical support engineer
+      - support engineer
+      - l2 support engineer
+      - l3 support engineer
+      - escalation engineer
+      - production support engineer
+      - application support engineer
+
 # Never match these, even if a stem appears (they poison the function gate).
+# NOTE: Removed frontend engineer, backend engineer, full stack, devops engineer,
+# data engineer, software engineer from anti_functions since they are now
+# legitimate aspirational targets. Kept the ones that are truly out of scope.
 anti_functions:
-  - data engineer
-  - software engineer
-  - backend engineer
-  - frontend engineer
-  - full stack
-  - devops engineer
   - data scientist
   - machine learning engineer
   - product manager

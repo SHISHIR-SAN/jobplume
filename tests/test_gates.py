@@ -62,7 +62,9 @@ def test_under_years_rejected_at_seniority(crit, tax):
 
 
 def test_non_target_function_rejected(crit, tax):
-    out = evaluate(make_job(title="Senior Data Engineer"), crit, tax)
+    # data_engineering is now aspirational (learning interest), so it passes gate with boost.
+    # Use a truly out-of-scope function: data scientist (in anti_functions).
+    out = evaluate(make_job(title="Senior Data Scientist"), crit, tax)
     assert not out.accepted and out.stage == "function"
 
 

@@ -89,7 +89,29 @@ class Criteria:
     # convenience accessors ------------------------------------------------
     @property
     def functions(self) -> list[str]:
-        return list(self.document["functions"])
+        """All functions (primary + aspirational) for backward compatibility."""
+        f = self.document.get("functions", {})
+        if isinstance(f, list):
+            return list(f)  # legacy flat list
+        primary = list(f.get("primary", []))
+        aspirational = list(f.get("aspirational", []))
+        return primary + aspirational
+
+    @property
+    def primary_functions(self) -> list[str]:
+        """Functions that are hard gates (from resume)."""
+        f = self.document.get("functions", {})
+        if isinstance(f, list):
+            return list(f)  # legacy: all are primary
+        return list(f.get("primary", []))
+
+    @property
+    def aspirational_functions(self) -> list[str]:
+        """Functions that give score boost only (learning interests)."""
+        f = self.document.get("functions", {})
+        if isinstance(f, list):
+            return []
+        return list(f.get("aspirational", []))
 
     @property
     def domains(self) -> dict:

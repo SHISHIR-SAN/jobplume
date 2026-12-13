@@ -19,10 +19,16 @@ def test_data_annotator_is_annotation_mid():
     assert p.band == "mid"
 
 
-def test_senior_data_engineer_is_not_a_target_function():
+def test_senior_data_engineer_is_aspirational_function():
     p = tax.parse("Senior Data Engineer", "Acme")
-    assert p.function is None
+    assert p.function == "data_engineering"
     assert p.band == "senior"
+    assert p.function_score == 1.0
+
+def test_senior_data_scientist_is_rejected_by_anti_function():
+    p = tax.parse("Senior Data Scientist", "Acme")
+    assert p.function is None
+    assert p.function_score == 0.0
 
 
 def test_customer_success_at_ai_company_gets_domain_boost():

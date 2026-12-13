@@ -13,8 +13,26 @@ function validate(doc: Record<string, unknown>): void {
   if (!doc || typeof doc !== 'object' || Array.isArray(doc)) {
     throw new ApiError(422, 'document must be an object')
   }
-  if (!Array.isArray(doc.functions) || doc.functions.length === 0) {
-    throw new ApiError(422, 'functions must be a non-empty array')
+  const fns = doc.functions
+  if (!fns) {
+    throw new ApiError(422, 'functions is required')
+  }
+  // Accept both formats:
+  // - Legacy: functions: string[]
+  // - New: functions: { primary: string[], aspirational: string[] }
+  if (Array.isArray(fns)) {
+    if (fns.length === 0) throw new ApiError(422, 'functions must be non-empty')
+  } else if (typeof fns === 'object') {
+    const primary = (fns as Record<string, unknown>).primary
+    const aspirational = (fns as Record<string, unknown>).aspirational
+    if (!Array.isArray(primary) || primary.length === 0) {
+      throw new ApiError(422, 'functions.primary must be a non-empty array')
+    }
+    if (aspirational !== undefined && !Array.isArray(aspirational)) {
+      throw new ApiError(422, 'functions.aspirational must be an array')
+    }
+  } else {
+    throw new ApiError(422, 'functions must be an array or {primary, aspirational}')
   }
   for (const key of REQUIRED) {
     if (!(key in doc)) throw new ApiError(422, `missing '${key}'`)

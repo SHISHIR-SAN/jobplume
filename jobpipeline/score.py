@@ -66,6 +66,12 @@ def local_score(job, criteria, parsed, now) -> tuple[float, dict]:
         + float(w.get("recency", 0.10)) * rec
     )
     score += criteria.boost_for(parsed.domain)
+
+    # Aspirational function boost: if matched function is aspirational (not primary),
+    # add a moderate boost so these jobs rank higher but don't dominate Tier A.
+    if parsed.function and parsed.function in criteria.aspirational_functions:
+        score += 10.0  # moderate boost for learning-interest matches
+
     score = max(0.0, min(100.0, score))
     return round(score, 1), {
         "title_similarity": round(ts, 3),
