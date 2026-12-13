@@ -45,6 +45,7 @@ re-derived if this ever commercializes. The Figshare file is CC BY 4.0.
 | Source | Notes |
 |---|---|
 | **Workable global search** | `jobs.workable.com/api/v1/jobs` — keyless, filters by country; the main free India + Gulf volume lane |
+| **Foundit (India)** | `foundit.in/middleware/jobsearch` — keyless XHR JSON, India-only, high volume; needs a browser UA |
 | Remotive | remote-only, curated, decent salary data |
 | RemoteOK | remote, high volume |
 | Himalayas | remote, includes salary ranges |
@@ -101,8 +102,9 @@ when possible; the aggregator URL is a fallback.
 
 ## Lane E — Scraper engine
 
-For portals with no API: India boards (Foundit, Shine, TimesJobs, Instahyre,
-Cutshort, Hirist) and annotation platforms. See
+For portals with no API: Shine, TimesJobs, Instahyre, Cutshort, Hirist and
+annotation platforms. **Foundit is now served by its keyless JSON endpoint**
+(Lane B), so it is no longer a scrape target. See
 `03-design/scraping-engine.md`. Extraction order: **JSON-LD → RSS → sitemap →
 YAML selectors → Playwright.**
 

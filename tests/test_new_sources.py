@@ -10,7 +10,7 @@ from jobpipeline.sources.weworkremotely import _location, _split_title
 
 def test_registry_includes_new_sources():
     names = source_names(criteria_mod.load())
-    assert {"workable", "bamboohr", "weworkremotely"} <= set(names)
+    assert {"workable", "bamboohr", "weworkremotely", "foundit"} <= set(names)
 
 
 def test_workable_queries_cover_every_primary_function():
@@ -101,3 +101,55 @@ def test_priority_slugs_are_merged_before_rotation():
     out = with_priority(["a", "b", "c"], ["target"], budget=2, salt="t")
     assert out[0] == "target"
     assert len(out) == 2
+
+
+def test_foundit_mapping_and_salary():
+    from jobpipeline.sources.foundit import FounditSource, _queries, _salary, _url
+
+    raw = {
+        "jobId": 70254754,
+        "title": "AI Trainer",
+        "companyName": "Acme AI",
+        "locations": "Bengaluru, India",
+        "createdAt": 1797096216000,
+        "applyUrl": "https://www.foundit.in/job/ai-trainer-acme-70254754",
+        "minimumSalary": {"currency": "INR", "absoluteValue": 600000},
+        "maximumSalary": {"currency": "INR", "absoluteValue": 900000},
+        "functions": ["Data Annotation"],
+        "skills": "data-annotation, rlhf",
+        "exp": "2-4 Years",
+    }
+    job = FounditSource()._to_job(raw)
+    assert job is not None
+    assert job.country_code == "IN"
+    assert job.is_remote is False
+    assert job.posted_at is not None
+    assert job.salary is not None and job.salary.currency == "INR"
+    assert (job.salary.min, job.salary.max) == (600000, 900000)
+    assert "Skills: data-annotation" in job.description
+    # zero salary means unknown, not zero pay
+    assert _salary({"minimumSalary": {"absoluteValue": 0},
+                    "maximumSalary": {"absoluteValue": 0}}) is None
+    # jdUrl fallback is made absolute
+    assert _url({"jdUrl": "/job/x-1"}) == "https://www.foundit.in/job/x-1"
+
+
+def test_foundit_queries_cover_primary_functions():
+    from jobpipeline.sources.foundit import _queries as foundit_queries
+
+    crit = criteria_mod.load()
+    queries = foundit_queries(crit, 60)
+    assert "India" not in queries  # locations are implicit
+    assert len(queries) == len(set(queries))
+    assert len(queries) >= len(crit.primary_functions)
+
+
+def test_foundit_remote_detection():
+    from jobpipeline.sources.foundit import FounditSource
+
+    job = FounditSource()._to_job({
+        "jobId": 1, "title": "Customer Support (Work From Home)",
+        "companyName": "X", "locations": "India",
+        "applyUrl": "https://x/1",
+    })
+    assert job is not None and job.is_remote is True

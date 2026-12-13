@@ -6,6 +6,7 @@ import os
 from jobpipeline.sources.ats import ATS_SOURCES
 from jobpipeline.sources.bamboohr import BambooHRSource
 from jobpipeline.sources.findwork import FindworkSource
+from jobpipeline.sources.foundit import FounditSource
 from jobpipeline.sources.jooble import JoobleSource
 from jobpipeline.sources.jobspy_source import JobSpySource
 from jobpipeline.sources.openapis import OPENAPI_SOURCES
@@ -34,6 +35,7 @@ def build_sources(criteria, only: list[str] | None = None) -> list:
             built.append(cls())
         built.append(WorkableSource())
         built.append(WeWorkRemotelySource())
+        built.append(FounditSource())
     if cfg.get("keyed", True):
         built.append(JoobleSource())
         built.append(FindworkSource())
