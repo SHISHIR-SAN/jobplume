@@ -101,6 +101,9 @@ geo:
     allow_region_remote: true
     # If true, aspirational functions can pass with country-pinned remote (Lane A relaxed)
     aspirational_relaxed: true
+    # If true, primary functions can also pass with country-pinned remote
+    # (many "Remote, US" jobs actually hire globally)
+    primary_relaxed: true
   lane_b:
     enabled: true
     countries: [IN]

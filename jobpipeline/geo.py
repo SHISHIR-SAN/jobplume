@@ -324,6 +324,10 @@ def lane_for(info: GeoInfo, criteria, parsed=None) -> tuple[str | None, str | No
         aspirational_relaxed = lane_a.get("aspirational_relaxed", False)
         if aspirational_relaxed and parsed and parsed.function in criteria.aspirational_functions:
             return "global_remote", None
+        # Relaxed geo for primary functions: allow country-pinned remote
+        primary_relaxed = lane_a.get("primary_relaxed", False)
+        if primary_relaxed and parsed and parsed.function in criteria.primary_functions:
+            return "global_remote", None
         return None, "geo:country_pinned"
 
     # unknown
