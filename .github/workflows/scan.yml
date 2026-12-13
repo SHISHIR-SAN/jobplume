@@ -12,6 +12,10 @@ on:
         description: "Dry run (no DB writes, no Telegram)"
         type: boolean
         default: false
+      force_criteria:
+        description: "One-time: push config/criteria.example.yaml into Turso"
+        type: boolean
+        default: false
 
 concurrency:
   group: scan
@@ -56,13 +60,17 @@ jobs:
           JSP_JOPSPY_MAX_QUERIES: "12"
           JSP_JOPSPY_RESULTS: "25"
         run: |
+          FORCE=""
+          if [ "${{ inputs.force_criteria }}" = "true" ]; then
+            FORCE="--force-criteria-from-file"
+          fi
           if [ "${{ inputs.dry_run }}" = "true" ]; then
             python -m jobpipeline.run --once --dry-run
           else
             # Criteria live in Turso (personal data is never in the repo).
-            # Do not force from config/criteria.example.yaml: that would
-            # overwrite the operator's real profile on every run.
-            python -m jobpipeline.run --once --send-digest
+            # Normal runs pull the stored document; only an explicit dispatch
+            # with force_criteria=true overwrites it from the example file.
+            python -m jobpipeline.run --once --send-digest $FORCE
           fi
 
       - name: Upload CSV
