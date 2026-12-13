@@ -68,8 +68,8 @@ def _truthy(value) -> bool:
 class JobSpySource(Source):
     name = "jobspy"
     category = "aggregator"
-    budget_default = 6
-    results_per_query = 20
+    budget_default = 12
+    results_per_query = 25
 
     def enabled_for(self, criteria) -> bool:
         return _scrape is not None and bool(criteria.sources.get("aggregators", True))
@@ -85,9 +85,9 @@ class JobSpySource(Source):
         # budget: each query is a full 2-site scrape, and a 429 storm is worse
         # than a smaller sample.
         try:
-            cap = max(1, int(os.environ.get("JSP_JOPSPY_MAX_QUERIES", "6")))
+            cap = max(1, int(os.environ.get("JSP_JOPSPY_MAX_QUERIES", "12")))
         except ValueError:
-            cap = 6
+            cap = 12
         budget = min(int(budget), cap)
         queries = self._queries(criteria)[:budget]
         out: list[Job] = []

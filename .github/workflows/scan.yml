@@ -65,8 +65,8 @@ jobs:
           TURSO_TOKEN: ${{ secrets.TURSO_TOKEN }}
           # LinkedIn 429s hard on datacenter IPs; keep CI on Indeed + Google.
           JSP_JOPSPY_SITES: indeed,google
-          JSP_JOPSPY_MAX_QUERIES: "6"
-          JSP_JOPSPY_RESULTS: "15"
+          JSP_JOPSPY_MAX_QUERIES: "12"
+          JSP_JOPSPY_RESULTS: "25"
         run: |
           if [ "${{ inputs.dry_run }}" = "true" ]; then
             python -m jobpipeline.run --once --dry-run

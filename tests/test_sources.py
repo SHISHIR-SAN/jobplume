@@ -106,7 +106,7 @@ def test_jobspy_caps_queries_even_when_criteria_says_20(monkeypatch):
         {"jobspy_per_run": 20},
     )
     jobspy_source.JobSpySource().fetch(crit)
-    assert len(calls) == 6
+    assert len(calls) == 12
     assert calls[0]["site_name"] == ["indeed"]
 
 

@@ -148,7 +148,7 @@ def evaluate(job: Job, criteria, taxonomy, now: datetime | None = None,
 
     # 9. geo (needed before pay: it selects the lane) --------------------
     info = geo_mod.classify(job)
-    lane, geo_reason = geo_mod.lane_for(info, criteria)
+    lane, geo_reason = geo_mod.lane_for(info, criteria, parsed)
     if geo_reason:
         return GateOutcome(False, "geo", geo_reason, parsed=parsed, geo=info,
                            quality=quality, years=yrs)

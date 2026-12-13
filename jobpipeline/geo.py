@@ -288,7 +288,7 @@ def classify(job) -> GeoInfo:
     return GeoInfo("unknown", None, None, False, is_hybrid, loc)
 
 
-def lane_for(info: GeoInfo, criteria) -> tuple[str | None, str | None]:
+def lane_for(info: GeoInfo, criteria, parsed=None) -> tuple[str | None, str | None]:
     """Return (pay_lane, reject_reason). pay_lane None + reason == rejection."""
     geo = criteria.geo
     lane_a = geo.get("lane_a", {})
@@ -320,6 +320,10 @@ def lane_for(info: GeoInfo, criteria) -> tuple[str | None, str | None]:
         return None, "geo:region_pinned"
 
     if info.scope == "country":
+        # Relaxed geo for aspirational functions: allow country-pinned remote
+        aspirational_relaxed = lane_a.get("aspirational_relaxed", False)
+        if aspirational_relaxed and parsed and parsed.function in criteria.aspirational_functions:
+            return "global_remote", None
         return None, "geo:country_pinned"
 
     # unknown

@@ -12,13 +12,31 @@ KEY = (os.environ.get("JOOBLE_API_KEY") or "").strip()
 PER_DAY = 100
 
 SEARCH_PHRASES = {
-    "ai_training_annotation": ["data annotator", "ai trainer", "data labeling"],
-    "qa_quality": ["quality analyst", "qa analyst"],
-    "customer_success": ["customer success manager", "customer support"],
-    "trust_and_safety": ["trust and safety analyst", "content moderator"],
-    "operations": ["operations manager", "operations analyst"],
-    "kyc_transactions": ["kyc analyst", "transaction analyst"],
-    "inside_sales_bd": ["business development executive", "inside sales"],
+    # Primary (from resume)
+    "ai_training_annotation": ["data annotator", "ai trainer", "data labeling", "rlhf", "prompt engineer"],
+    "qa_quality": ["quality analyst", "qa analyst", "qa engineer", "quality assurance"],
+    "customer_success": ["customer success manager", "customer support", "customer success specialist"],
+    "trust_and_safety": ["trust and safety analyst", "content moderator", "policy analyst"],
+    "operations": ["operations manager", "operations analyst", "operations specialist"],
+    "kyc_transactions": ["kyc analyst", "transaction analyst", "fraud analyst", "aml analyst"],
+    "inside_sales_bd": ["business development executive", "inside sales", "sales development representative"],
+    "team_lead_management": ["team lead", "technical lead", "qa lead", "annotation lead"],
+    "fraud_compliance": ["fraud analyst", "compliance analyst", "risk analyst", "aml analyst"],
+    "gis_geospatial": ["gis analyst", "geospatial analyst", "mapping analyst"],
+    "process_excellence": ["process excellence", "process improvement", "six sigma", "continuous improvement"],
+    "operations_management": ["operations manager", "service delivery manager", "business operations"],
+    "ai_program_management": ["rlhf lead", "ai program manager", "model evaluation lead", "red team lead"],
+    # Aspirational (learning path)
+    "frontend_engineering": ["frontend engineer", "react developer", "vue developer", "angular developer", "ui engineer"],
+    "backend_engineering": ["backend engineer", "python developer", "java developer", "go developer", "api engineer"],
+    "full_stack_engineering": ["full stack engineer", "fullstack developer", "full stack developer"],
+    "devops_platform_engineering": ["devops engineer", "platform engineer", "kubernetes engineer", "ci/cd engineer"],
+    "cloud_engineering": ["cloud engineer", "aws engineer", "gcp engineer", "azure engineer", "cloud architect"],
+    "site_reliability_engineering": ["site reliability engineer", "sre", "reliability engineer", "observability engineer"],
+    "infrastructure_engineering": ["infrastructure engineer", "systems engineer", "linux engineer", "devops engineer"],
+    "data_engineering": ["data engineer", "data pipeline engineer", "etl engineer", "analytics engineer"],
+    "data_analysis": ["data analyst", "business analyst", "sql analyst", "product analyst"],
+    "technical_support_engineering": ["technical support engineer", "support engineer", "l2 support", "production support"],
 }
 LOCATIONS = ["India", "Remote", ""]
 
