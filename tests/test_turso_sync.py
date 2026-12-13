@@ -219,6 +219,65 @@ def test_reconcile_noop_when_ids_already_match(tmp_path):
     storage.close()
 
 
+def test_reconcile_user_job_repoints_local_id(tmp_path):
+    storage, uid, _ = seed(tmp_path)
+    row = storage.conn.execute(
+        "SELECT job_id FROM user_jobs WHERE id=?", (uid,)).fetchone()
+    remote_id = 9001
+    client = FakeClient(user_jobs=[{"id": remote_id, "user_id": 1,
+                                    "job_id": int(row["job_id"])}])
+    moved = sync._reconcile_user_job_ids(storage, client)
+
+    assert moved == 1
+    ids = [int(r["id"]) for r in storage.conn.execute("SELECT id FROM user_jobs")]
+    assert ids == [remote_id]
+    # Exactly one row survives at the natural key.
+    count = storage.conn.execute(
+        "SELECT COUNT(*) FROM user_jobs WHERE user_id=1 AND job_id=?",
+        (int(row["job_id"]),)).fetchone()[0]
+    assert count == 1
+    storage.close()
+
+
+def test_reconcile_user_job_handles_swapped_ids(tmp_path):
+    storage, _, _ = seed(tmp_path)
+    other = Job(title="Support Lead", company="Acme", url="https://example.com/2",
+                source="lever", function="customer_service", seniority="lead")
+    other_id = storage.insert_job(other)
+    storage.add_user_job(other_id, score=55, tier="B", state="QUEUED")
+
+    local = storage.conn.execute(
+        "SELECT id, job_id FROM user_jobs ORDER BY id").fetchall()
+    id1, job1 = int(local[0]["id"]), int(local[0]["job_id"])
+    id2, job2 = int(local[1]["id"]), int(local[1]["job_id"])
+    # Remote holds the same natural keys under swapped ids.
+    client = FakeClient(user_jobs=[
+        {"id": id1, "user_id": 1, "job_id": job2},
+        {"id": id2, "user_id": 1, "job_id": job1},
+    ])
+    assert sync._reconcile_user_job_ids(storage, client) == 2
+
+    pairs = {int(r["id"]): int(r["job_id"]) for r in
+             storage.conn.execute("SELECT id, job_id FROM user_jobs")}
+    assert pairs == {id1: job2, id2: job1}
+    storage.close()
+
+
+def test_push_reconciles_user_job_ids_before_upsert(tmp_path):
+    storage, uid, _ = seed(tmp_path)
+    job = storage.conn.execute("SELECT id, dedup_key FROM jobs LIMIT 1").fetchone()
+    client = FakeClient(
+        jobs=[{"id": 777, "dedup_key": job["dedup_key"]}],
+        user_jobs=[{"id": 888, "user_id": 1, "job_id": 777}],
+    )
+    summary = sync.push(storage, client)
+
+    assert summary["user_jobs"] == 1
+    row = storage.conn.execute("SELECT id, job_id FROM user_jobs").fetchone()
+    assert (int(row["id"]), int(row["job_id"])) == (888, 777)
+    storage.close()
+
+
 def test_push_reconciles_before_upsert(tmp_path):
     storage, _, _ = seed(tmp_path)
     job = storage.conn.execute("SELECT id, dedup_key FROM jobs LIMIT 1").fetchone()

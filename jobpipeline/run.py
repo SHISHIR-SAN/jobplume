@@ -317,7 +317,17 @@ def main(argv: list[str] | None = None) -> int:
         if args.seed_criteria:
             storage.set_criteria(criteria.document, version=criteria.version)
         elif args.force_criteria_from_file:
-            # Overwrite Turso with file criteria: set locally, skip pull, push will update Turso
+            # Overwrite Turso with file criteria, but still mirror remote jobs
+            # and user_jobs first: a fresh CI DB must reuse Turso ids or the
+            # push collides on jobs.dedup_key / user_jobs(user_id, job_id).
+            try:
+                pulled = sync.pull_from_env(storage)
+                if pulled:
+                    print(f"turso pull: criteria={pulled['criteria']} "
+                          f"jobs={pulled['jobs']} user_jobs={pulled['user_jobs']}")
+            except Exception as e:  # noqa: BLE001
+                print(f"turso pull skipped: {str(e)[:300]}")
+            # Forced criteria win over whatever the pull just restored.
             storage.set_criteria(criteria.document, version=criteria.version)
             print("forced criteria from file (will push to Turso)")
         else:

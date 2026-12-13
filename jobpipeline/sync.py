@@ -217,10 +217,52 @@ def _reconcile_job_ids(storage: Storage, client: TursoClient) -> int:
     return len(parked)
 
 
+def _reconcile_user_job_ids(storage: Storage, client: TursoClient) -> int:
+    """Align local user_jobs ids with Turso by `(user_id, job_id)`.
+
+    `_reconcile_job_ids` re-points local rows at remote job ids, but the
+    user_jobs row keeps its local id. The push is keyed on `user_jobs.id`, so
+    Turso then rejects the insert on `UNIQUE(user_id, job_id)`. Mapping the
+    natural key to the remote id before the push avoids that collision.
+    """
+    rows = client.rows("SELECT id, user_id, job_id FROM user_jobs")
+    remote = {(int(r["user_id"]), int(r["job_id"])): int(r["id"]) for r in rows
+              if r.get("id") is not None and r.get("job_id") is not None}
+    if not remote:
+        return 0
+
+    local = storage.conn.execute(
+        "SELECT id, user_id, job_id FROM user_jobs").fetchall()
+    moves = []
+    for row in local:
+        rid = remote.get((int(row["user_id"]), int(row["job_id"])))
+        if rid is not None and rid != int(row["id"]):
+            moves.append((int(row["id"]), rid))
+    if not moves:
+        return 0
+
+    scratch = min([-1] + [int(r["id"]) for r in local]) - 1
+    parked: list[tuple[int, int]] = []
+    for local_id, remote_id in moves:
+        storage.conn.execute("UPDATE user_jobs SET id=? WHERE id=?",
+                             (scratch, local_id))
+        parked.append((scratch, remote_id))
+        scratch -= 1
+
+    for tmp_id, remote_id in parked:
+        # The remote row is canonical; drop any stale local copy at the id.
+        storage.conn.execute("DELETE FROM user_jobs WHERE id=?", (remote_id,))
+        storage.conn.execute("UPDATE user_jobs SET id=? WHERE id=?",
+                             (remote_id, tmp_id))
+    storage.conn.commit()
+    return len(parked)
+
+
 def push(storage: Storage, client: TursoClient) -> dict[str, int]:
     """Mirror criteria, active jobs, user state, runs and health into Turso."""
     ensure_schema(client)
     _reconcile_job_ids(storage, client)
+    _reconcile_user_job_ids(storage, client)
     statements: list[tuple[str, tuple]] = []
     summary = {"criteria": 0, "jobs": 0, "user_jobs": 0, "runs": 0, "sources": 0}
 
