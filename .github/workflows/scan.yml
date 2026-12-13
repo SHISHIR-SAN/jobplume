@@ -1,11 +1,11 @@
 name: scan
 
-# Daily scan. 01:15 UTC = 06:45 IST, so the digest lands before the workday.
-# GitHub cron is best-effort (5–30 min delay); the pipeline is idempotent, so a
-# delayed run is harmless.
+# Every 2 hours at minute 0 (UTC): 00:00, 02:00, 04:00, ..., 22:00
+# IST = UTC+5:30 → 05:30, 07:30, 09:30, 11:30, 13:30, 15:30, 17:30, 19:30, 21:30, 23:30, 01:30, 03:30
+# GitHub cron is best-effort (±30 min); the pipeline is idempotent.
 on:
   schedule:
-    - cron: "0 2,4,6,8,10,12,14,16,18,20,22,0 * * *"
+    - cron: "0 0,2,4,6,8,10,12,14,16,18,20,22 * * *"
   workflow_dispatch:
     inputs:
       dry_run:
