@@ -128,6 +128,58 @@ functions:
       - service delivery lead
       - operations executive
 
+  bpo_kpo:
+    label: "BPO / KPO / Customer operations"
+    stems:
+      - bpo
+      - kpo
+      - "call center"
+      - "contact center"
+      - "customer service"
+      - "customer support"
+      - "customer care"
+      - "inbound"
+      - "outbound"
+      - "voice process"
+      - "non-voice"
+      - "back office"
+      - "collections"
+      - "collections analyst"
+      - "recovery"
+      - "helpdesk"
+      - "service desk"
+      - "technical support"
+      - "customer success"
+      - "client servicing"
+      - "account servicing"
+      - "process associate"
+      - "process executive"
+      - "senior process executive"
+      - "team leader"
+      - "team lead"
+      - "shift lead"
+      - "floor manager"
+      - "operations manager"
+      - "quality analyst"
+      - "qa analyst"
+      - "trainer"
+      - "quality trainer"
+    strong_titles:
+      - process associate
+      - process executive
+      - senior process executive
+      - team leader bpo
+      - team lead bpo
+      - shift lead
+      - floor manager
+      - operations manager bpo
+      - quality analyst bpo
+      - trainer bpo
+      - customer service associate
+      - customer support associate
+      - technical support associate
+      - helpdesk associate
+
   kyc_transactions:
     label: "KYC / transactions"
     stems:

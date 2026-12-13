@@ -26,6 +26,7 @@ SEARCH_PHRASES = {
     "process_excellence": ["process excellence", "process improvement", "six sigma", "continuous improvement"],
     "operations_management": ["operations manager", "service delivery manager", "business operations"],
     "ai_program_management": ["rlhf lead", "ai program manager", "model evaluation lead", "red team lead"],
+    "bpo_kpo": ["process associate", "process executive", "senior process executive", "team leader bpo", "customer service associate", "customer support associate", "technical support associate", "helpdesk associate", "voice process", "non-voice", "inbound", "outbound", "collections analyst"],
     # Aspirational (learning path)
     "frontend_engineering": ["frontend engineer", "react developer", "vue developer", "angular developer", "ui engineer"],
     "backend_engineering": ["backend engineer", "python developer", "java developer", "go developer", "api engineer"],

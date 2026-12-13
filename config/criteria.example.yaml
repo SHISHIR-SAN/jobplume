@@ -69,6 +69,7 @@ functions:
     - process_excellence
     - operations_management
     - ai_program_management
+    - bpo_kpo
   aspirational:
     - frontend_engineering
     - backend_engineering
@@ -106,7 +107,7 @@ geo:
     primary_relaxed: true
   lane_b:
     enabled: true
-    countries: [IN]
+    countries: [IN, AE, SA, QA, KW, BH, OM]
     allow_onsite: true
     allow_hybrid: true
     require_wfh_signal: true
