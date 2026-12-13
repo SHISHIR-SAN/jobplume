@@ -63,8 +63,8 @@ jobs:
           FINDWORK_API: ${{ secrets.FINDWORK_API }}
           TURSO_URL: ${{ secrets.TURSO_URL }}
           TURSO_TOKEN: ${{ secrets.TURSO_TOKEN }}
-          # LinkedIn 429s hard on datacenter IPs; keep CI on Indeed + Google.
-          JSP_JOPSPY_SITES: indeed,google
+          # LinkedIn 429s hard on datacenter IPs; keep CI on Indeed + Google + Naukri + Glassdoor.
+          JSP_JOPSPY_SITES: indeed,google,naukri,glassdoor
           JSP_JOPSPY_MAX_QUERIES: "12"
           JSP_JOPSPY_RESULTS: "25"
         run: |

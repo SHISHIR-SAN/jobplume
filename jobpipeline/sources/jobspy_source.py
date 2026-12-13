@@ -23,8 +23,8 @@ from jobpipeline.sources.jooble import SEARCH_PHRASES
 # LinkedIn rate-limits datacenter IPs hard (HTTP 429, ~90 s of retries per
 # query), which turns a 6-query run into a 30-minute one. Default to the sites
 # that survive CI; opt LinkedIn back in explicitly when running locally:
-#   JSP_JOPSPY_SITES=linkedin,indeed,google
-DEFAULT_SITES = "indeed,google"
+#   JSP_JOPSPY_SITES=linkedin,indeed,google,naukri,glassdoor
+DEFAULT_SITES = "indeed,google,naukri,glassdoor"
 LOCATIONS = ["India", ""]
 
 

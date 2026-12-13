@@ -85,7 +85,7 @@ def test_jobspy_defaults_exclude_linkedin(monkeypatch):
     from jobpipeline.sources import jobspy_source
 
     monkeypatch.delenv("JSP_JOPSPY_SITES", raising=False)
-    assert jobspy_source._sites() == ["indeed", "google"]
+    assert jobspy_source._sites() == ["indeed", "google", "naukri", "glassdoor"]
 
 
 def test_jobspy_caps_queries_even_when_criteria_says_20(monkeypatch):
