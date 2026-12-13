@@ -56,6 +56,31 @@ def rotate(slugs: list[str], budget: int, salt: str = "") -> list[str]:
     return ordered[:budget]
 
 
+def priority_slugs(source: str) -> list[str]:
+    """Employers that must be scanned every run (annotation/BPO/fintech).
+
+    The daily rotation covers ~400 of 8k boards, so a target employer could go
+    days without a turn. These are merged ahead of the rotation.
+    """
+    p = SEEDS / "priority.json"
+    if not p.exists():
+        return []
+    try:
+        data = json.loads(p.read_text(encoding="utf-8"))
+    except Exception:  # noqa: BLE001
+        return []
+    values = data.get(source) if isinstance(data, dict) else None
+    return [str(v).strip() for v in (values or []) if str(v).strip()]
+
+
+def with_priority(slugs: list[str], priority: list[str], budget: int,
+                  salt: str = "") -> list[str]:
+    """Prepend priority slugs, then fill the remaining budget by rotation."""
+    seen = set(priority)
+    filler = [s for s in slugs if s not in seen]
+    return priority + rotate(filler, max(0, budget - len(priority)), salt=salt)
+
+
 class AtsSource(Source):
     category = "ats"
     slug_file = ""
@@ -72,7 +97,8 @@ class AtsSource(Source):
     def fetch(self, criteria, budget: int | None = None) -> list[Job]:
         self._reset()
         budget = int(budget or self.budget_default)
-        slugs = rotate(self._slugs, budget, salt=self.name)
+        slugs = with_priority(self._slugs, priority_slugs(self.name), budget,
+                              salt=self.name)
         jobs: list[Job] = []
         errors = 0
 

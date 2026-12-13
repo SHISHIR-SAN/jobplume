@@ -25,12 +25,30 @@ from jobpipeline.sources.jooble import SEARCH_PHRASES
 # that survive CI; opt LinkedIn back in explicitly when running locally:
 #   JSP_JOPSPY_SITES=linkedin,indeed,google,naukri,glassdoor
 DEFAULT_SITES = "indeed,google,naukri,glassdoor"
-LOCATIONS = ["India", ""]
+DEFAULT_LOCATIONS = ["India", ""]
 
 
 def _sites() -> list[str]:
     raw = os.environ.get("JSP_JOPSPY_SITES", DEFAULT_SITES)
     return [s.strip().lower() for s in raw.split(",") if s.strip()]
+
+
+def _locations() -> list[str]:
+    """Comma-separated locations, overridable for the local residential run.
+
+    CI cannot get past Naukri/Bayt anti-bot, but on the operator's own IP the
+    same connector works. `scripts/local_scan.sh` sets this to India + the Gulf.
+    """
+    raw = os.environ.get("JSP_JOPSPY_LOCATIONS")
+    if raw is None:
+        return list(DEFAULT_LOCATIONS)
+    return [s.strip() for s in raw.split(",")]
+
+
+def _remote_only() -> bool:
+    """Default False: include India onsite/hybrid, not just remote roles."""
+    return str(os.environ.get("JSP_JOPSPY_REMOTE_ONLY", "0")).strip().lower() in (
+        "1", "true", "yes")
 
 
 def _results_per_query() -> int:
@@ -96,7 +114,8 @@ class JobSpySource(Source):
                 df = _scrape(
                     site_name=_sites(), search_term=term, location=location,
                     results_wanted=_results_per_query(), hours_old=72,
-                    is_remote=True, linkedin_fetch_description=False, verbose=0,
+                    is_remote=_remote_only(), linkedin_fetch_description=False,
+                    verbose=0,
                 )
             except Exception as e:  # noqa: BLE001
                 self._err(f"{term}@{location or 'any'}: {e}")
@@ -119,9 +138,10 @@ class JobSpySource(Source):
 
     def _queries(self, criteria) -> list[tuple[str, str]]:
         queries: list[tuple[str, str]] = []
+        locations = _locations()
         for fn in criteria.functions:
             for phrase in SEARCH_PHRASES.get(fn, [fn.replace("_", " ")]):
-                for loc in LOCATIONS:
+                for loc in locations:
                     queries.append((phrase, loc))
         day = date.today().toordinal()
         queries.sort(key=lambda q: (hash(q) + day) % 10_000)

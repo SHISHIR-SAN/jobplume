@@ -34,10 +34,13 @@ def test_india_remote_is_lane_b():
     assert lane_for(info, criteria_mod.load()) == ("india_remote", None)
 
 
-def test_india_onsite_without_wfh_is_rejected():
+def test_india_onsite_is_allowed():
+    # An explicit India office location is an onsite role the operator can take.
+    # It must not be rejected for lacking a "remote" keyword: that bug silently
+    # dropped every India office job.
     info = classify(make(location="Bengaluru, India", is_remote=False))
     lane, reason = lane_for(info, criteria_mod.load())
-    assert lane is None and reason == "geo:wfh_signal_missing"
+    assert lane == "india_onsite" and reason is None
 
 
 def test_india_hybrid_passes_with_wfh():

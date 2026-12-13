@@ -1,0 +1,103 @@
+"""Offline tests for the newer keyless sources (no network)."""
+from datetime import date
+
+from jobpipeline import criteria as criteria_mod
+from jobpipeline.sources.bamboohr import BambooHRSource
+from jobpipeline.sources.registry import source_names
+from jobpipeline.sources.workable import WorkableSource, _queries, _term
+from jobpipeline.sources.weworkremotely import _location, _split_title
+
+
+def test_registry_includes_new_sources():
+    names = source_names(criteria_mod.load())
+    assert {"workable", "bamboohr", "weworkremotely"} <= set(names)
+
+
+def test_workable_queries_cover_every_primary_function():
+    crit = criteria_mod.load()
+    queries = _queries(crit, 40)
+    phrases = {p for p, _ in queries}
+    for fn in crit.primary_functions:
+        expected = _term(fn, date.today().toordinal())
+        assert expected in phrases, f"{fn} missing from query matrix"
+    # Both India and at least one Gulf location appear in a 40-query run.
+    locs = {loc for _, loc in queries}
+    assert "India" in locs
+    assert locs & {"United Arab Emirates", "Saudi Arabia", "Qatar", "Kuwait",
+                   "Bahrain", "Oman"}
+
+
+def test_workable_maps_location_country_and_remote():
+    raw = {
+        "title": "AI Trainer",
+        "company": {"title": "Acme AI"},
+        "url": "https://jobs.workable.com/view/x/ai-trainer",
+        "id": "abc",
+        "location": {"city": "Dubai", "subregion": "Dubai",
+                     "countryName": "United Arab Emirates"},
+        "locations": ["Dubai, Dubai, United Arab Emirates"],
+        "workplace": "remote",
+        "description": "<p>Train models. Salary AED 12,000 per month.</p>",
+        "requirementsSection": "",
+        "benefitsSection": "",
+        "created": "2026-12-01T00:00:00Z",
+    }
+    job = WorkableSource()._to_job(raw)
+    assert job is not None
+    assert job.country_code == "AE"
+    assert job.is_remote is True
+    assert "Dubai" in (job.location or "")
+    assert "Train models" in job.description
+    assert job.salary is not None and job.salary.currency == "AED"
+
+
+def test_workable_hybrid_marks_description():
+    raw = {
+        "title": "Operations Executive",
+        "company": {"title": "Acme"},
+        "url": "https://jobs.workable.com/view/x/ops",
+        "location": {"city": "Bengaluru", "countryName": "India"},
+        "locations": ["Bengaluru, India"],
+        "workplace": "hybrid",
+        "description": "<p>Join the team.</p>",
+    }
+    job = WorkableSource()._to_job(raw)
+    assert job is not None and job.is_remote is False
+    assert "hybrid" in job.description.lower()
+
+
+def test_bamboohr_parse_and_location_text():
+    payload = {"result": [{
+        "id": "111",
+        "jobOpeningName": "Customer Support Associate",
+        "location": {"city": "Chennai", "state": "Tamil Nadu"},
+        "atsLocation": {"country": "India", "city": None, "state": None},
+        "isRemote": False,
+    }]}
+    src = BambooHRSource()
+    items = src._parse("acme", payload)
+    assert items[0]["_location"] == "Chennai, Tamil Nadu, India"
+    job = src._to_job("acme", items[0])
+    assert job is not None and job.country_code == "IN"
+    assert job.url == "https://acme.bamboohr.com/careers/111"
+
+
+def test_wwr_title_split_and_region():
+    assert _split_title("Flag Theory: Customer Onboarding") == (
+        "Flag Theory", "Customer Onboarding")
+    assert _split_title("No colon here") == ("We Work Remotely", "No colon here")
+    assert _location("Anywhere in the World") == ("Worldwide", None)
+    loc, cc = _location("USA Only")
+    assert cc == "US" and loc
+    loc, cc = _location("Asia Only")
+    assert cc is None
+
+
+def test_priority_slugs_are_merged_before_rotation():
+    from jobpipeline.sources.ats import priority_slugs, with_priority
+
+    assert "scaleai" in priority_slugs("greenhouse")
+    assert any(s.startswith("centific|") for s in priority_slugs("workday"))
+    out = with_priority(["a", "b", "c"], ["target"], budget=2, salt="t")
+    assert out[0] == "target"
+    assert len(out) == 2

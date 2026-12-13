@@ -1,0 +1,18 @@
+{
+  "_comment": "Always-scanned employers, merged ahead of the daily slug rotation. Focus: AI annotation/training, BPO/KPO, fintech, India-heavy corporates. Keep this list small; each entry costs a board fetch every run.",
+  "greenhouse": ["scaleai", "outlier", "labelbox", "stripe", "phonepe"],
+  "lever": ["scaleai", "appen", "appen-2", "welocalize", "invisible", "invisible-ai", "labelbox", "deloitte", "revolut", "paytm"],
+  "ashby": ["mercor", "handshake"],
+  "workday": [
+    "centific|wd1|centific_global",
+    "taskus|wd1|careers",
+    "teleperformance|wd1|allianceone",
+    "pwc|wd3|global_experienced_careers",
+    "paypal|wd1|jobs",
+    "fiserv|wd5|ext",
+    "fis|wd5|searchjobs",
+    "lseg|wd3|careers",
+    "thomsonreuters|wd5|external_career_site",
+    "salesforce|wd12|external_career_site"
+  ]
+}

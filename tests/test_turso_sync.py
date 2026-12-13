@@ -190,3 +190,40 @@ def test_user_job_upsert_does_not_clobber_dashboard_actions(tmp_path):
     ).fetchone()
     assert row["state"] == "DELIVERED"
     storage.close()
+
+
+def test_reconcile_repoints_local_job_to_remote_id(tmp_path):
+    storage, uid, _ = seed(tmp_path)
+    job = storage.conn.execute("SELECT id, dedup_key FROM jobs LIMIT 1").fetchone()
+    local_id = int(job["id"])
+    remote_id = 4242
+
+    client = FakeClient(jobs=[{"id": remote_id, "dedup_key": job["dedup_key"]}])
+    moved = sync._reconcile_job_ids(storage, client)
+
+    assert moved == 1
+    ids = [int(r["id"]) for r in storage.conn.execute("SELECT id FROM jobs")]
+    assert ids == [remote_id]
+    uj = storage.conn.execute("SELECT job_id FROM user_jobs WHERE id=?", (uid,)).fetchone()
+    assert int(uj["job_id"]) == remote_id
+    # The seed id was replaced, not duplicated.
+    assert local_id != remote_id
+    storage.close()
+
+
+def test_reconcile_noop_when_ids_already_match(tmp_path):
+    storage, _, _ = seed(tmp_path)
+    job = storage.conn.execute("SELECT id, dedup_key FROM jobs LIMIT 1").fetchone()
+    client = FakeClient(jobs=[{"id": int(job["id"]), "dedup_key": job["dedup_key"]}])
+    assert sync._reconcile_job_ids(storage, client) == 0
+    storage.close()
+
+
+def test_push_reconciles_before_upsert(tmp_path):
+    storage, _, _ = seed(tmp_path)
+    job = storage.conn.execute("SELECT id, dedup_key FROM jobs LIMIT 1").fetchone()
+    client = FakeClient(jobs=[{"id": 777, "dedup_key": job["dedup_key"]}])
+    sync.push(storage, client)
+    id_row = storage.conn.execute("SELECT id FROM jobs LIMIT 1").fetchone()
+    assert int(id_row["id"]) == 777
+    storage.close()

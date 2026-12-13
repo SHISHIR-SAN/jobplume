@@ -90,13 +90,46 @@ def ensure_schema(client: TursoClient) -> None:
     client.batch([(sql, ()) for sql in statements], chunk=30)
 
 
-def pull(storage: Storage, client: TursoClient, limit: int = 20000) -> dict[str, int]:
+def _page(client: TursoClient, columns: list[str], table: str,
+          where: str = "", extra_args: list[Any] | None = None,
+          page_size: int = 1000) -> list[dict[str, Any]]:
+    """Read every row of `table`, paging by `id`.
+
+    The old pull stopped at 20 000 jobs. Once Turso grew past that, a posting
+    outside the window was rediscovered locally under a fresh autoincrement id
+    and then failed to push with `UNIQUE constraint failed: jobs.dedup_key`.
+    Mirroring the whole table keeps local ids aligned with the remote ones.
+    """
+    cols = ",".join(columns)
+    out: list[dict[str, Any]] = []
+    last = -1
+    extra_args = extra_args or []
+    while True:
+        sql = (f"SELECT {cols} FROM {table} WHERE id > ?{where} "
+               "ORDER BY id ASC LIMIT ?")
+        rows = client.rows(sql, [last, *extra_args, page_size])
+        if not rows:
+            break
+        out.extend(rows)
+        ids = [int(r["id"]) for r in rows if r.get("id") is not None]
+        if not ids:
+            break
+        new_last = max(ids)
+        if new_last <= last:
+            break
+        last = new_last
+        if len(rows) < page_size:
+            break
+    return out
+
+
+def pull(storage: Storage, client: TursoClient, limit: int | None = None) -> dict[str, int]:
     """Mirror Turso into the local sqlite cache before a scan.
 
     A fresh GitHub Actions cache starts with an empty database, so restoring
     jobs (including rejected ones) is what keeps dedupe and ids consistent with
-    the remote. Skipping rejected rows would let previously-seen postings be
-    re-inserted under new ids and collide on the unique dedup_key during push.
+    the remote. The whole jobs table is mirrored; `limit` is accepted for
+    backwards compatibility but is no longer used to truncate the job scan.
     """
     ensure_schema(client)
     summary = {"criteria": 0, "jobs": 0, "user_jobs": 0}
@@ -111,8 +144,7 @@ def pull(storage: Storage, client: TursoClient, limit: int = 20000) -> dict[str,
             storage.set_criteria(document, int(rows[0]["version"] or 1))
             summary["criteria"] = 1
 
-    jobs = client.rows(
-        f"SELECT {','.join(JOB_COLS)} FROM jobs ORDER BY id DESC LIMIT ?", [limit])
+    jobs = _page(client, JOB_COLS, "jobs")
     if jobs:
         cols = ",".join(JOB_COLS)
         placeholders = ",".join("?" * len(JOB_COLS))
@@ -122,9 +154,7 @@ def pull(storage: Storage, client: TursoClient, limit: int = 20000) -> dict[str,
         )
         summary["jobs"] = len(jobs)
 
-    user_jobs = client.rows(
-        f"SELECT {','.join(USER_JOB_COLS)} FROM user_jobs "
-        "WHERE user_id = 1 ORDER BY id DESC LIMIT ?", [limit])
+    user_jobs = _page(client, USER_JOB_COLS, "user_jobs", " AND user_id = 1")
     if user_jobs:
         cols = ",".join(USER_JOB_COLS)
         placeholders = ",".join("?" * len(USER_JOB_COLS))
@@ -142,9 +172,55 @@ def _rows(storage: Storage, sql: str) -> list[dict[str, Any]]:
     return [{k: r[k] for k in r.keys()} for r in storage.conn.execute(sql).fetchall()]
 
 
+def _reconcile_job_ids(storage: Storage, client: TursoClient) -> int:
+    """Align local job ids with Turso by `dedup_key` before pushing.
+
+    Job ids are local autoincrement values. If Turso already holds a posting
+    under a different id (rediscovered after the old 20k pull window, or from an
+    overlapping run), the id-keyed upsert collides on `UNIQUE(dedup_key)`.
+    Re-pointing local rows at the remote id makes the push conflict-free.
+
+    Source ids are parked in a negative scratch space first so that a pair of
+    swapped ids cannot collide mid-move.
+    """
+    rows = client.rows("SELECT id, dedup_key FROM jobs")
+    remote = {r["dedup_key"]: int(r["id"]) for r in rows
+              if r.get("dedup_key") and r.get("id") is not None}
+    if not remote:
+        return 0
+
+    local = storage.conn.execute("SELECT id, dedup_key FROM jobs").fetchall()
+    moves = [(int(row["id"]), remote.get(row["dedup_key"]))
+             for row in local]
+    moves = [(lid, rid) for lid, rid in moves if rid is not None and rid != lid]
+    if not moves:
+        return 0
+
+    parked: list[tuple[int, int]] = []
+    scratch = -1
+    for local_id, remote_id in moves:
+        storage.conn.execute("UPDATE jobs SET id=? WHERE id=?", (scratch, local_id))
+        storage.conn.execute("UPDATE user_jobs SET job_id=? WHERE job_id=?",
+                             (scratch, local_id))
+        parked.append((scratch, remote_id))
+        scratch -= 1
+
+    for tmp_id, remote_id in parked:
+        # A stale local row may already occupy the destination id; the remote
+        # row is canonical, so drop the stale copy.
+        storage.conn.execute("DELETE FROM user_jobs WHERE job_id=?", (remote_id,))
+        storage.conn.execute("DELETE FROM jobs WHERE id=?", (remote_id,))
+        storage.conn.execute("UPDATE jobs SET id=? WHERE id=?", (remote_id, tmp_id))
+        storage.conn.execute("UPDATE user_jobs SET job_id=? WHERE job_id=?",
+                             (remote_id, tmp_id))
+    storage.conn.commit()
+    return len(parked)
+
+
 def push(storage: Storage, client: TursoClient) -> dict[str, int]:
     """Mirror criteria, active jobs, user state, runs and health into Turso."""
     ensure_schema(client)
+    _reconcile_job_ids(storage, client)
     statements: list[tuple[str, tuple]] = []
     summary = {"criteria": 0, "jobs": 0, "user_jobs": 0, "runs": 0, "sources": 0}
 

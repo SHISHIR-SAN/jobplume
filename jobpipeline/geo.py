@@ -35,6 +35,10 @@ COUNTRY_NAMES = {
     "kuwait": "KW", "bahrain": "BH", "oman": "OM", "jordan": "JO",
     "lebanon": "LB", "ghana": "GH", "uganda": "UG", "tanzania": "TZ",
     "morocco": "MA", "tunisia": "TN",
+    # Gulf/Middle East aliases
+    "emirates": "AE", "kingdom of saudi arabia": "SA", "ksa": "SA",
+    "state of qatar": "QA", "state of kuwait": "KW",
+    "kingdom of bahrain": "BH", "sultanate of oman": "OM",
 }
 
 # Unambiguous uppercase country codes seen in location strings. Deliberately
@@ -106,6 +110,11 @@ CITY_COUNTRIES = {
     "karachi": "PK", "dhaka": "BD", "colombo": "LK", "kathmandu": "NP",
     "cairo": "EG", "lagos": "NG", "nairobi": "KE", "cape town": "ZA",
     "johannesburg": "ZA",
+    # Middle East cities commonly shipped without the country
+    "abu dhabi": "AE", "sharjah": "AE", "ajman": "AE", "al ain": "AE",
+    "riyadh": "SA", "jeddah": "SA", "dammam": "SA", "khobar": "SA",
+    "al jubail": "SA", "al hofuf": "SA", "neom": "SA",
+    "doha": "QA", "kuwait city": "KW", "manama": "BH", "muscat": "OM",
 }
 
 INDIA_CITIES = {
@@ -289,48 +298,66 @@ def classify(job) -> GeoInfo:
 
 
 def lane_for(info: GeoInfo, criteria, parsed=None) -> tuple[str | None, str | None]:
-    """Return (pay_lane, reject_reason). pay_lane None + reason == rejection."""
+    """Return (pay_lane, reject_reason). pay_lane None + reason == rejection.
+
+    The operator is in India and only wants roles they can actually take:
+      * Lane A — worldwide remote (explicitly global / work-from-anywhere)
+      * Lane B — India (remote / hybrid / onsite) and the Gulf (AE/SA/QA/KW/BH/OM)
+
+    A role pinned to the US, UK, EU, Canada, Australia, etc. is *not* applicable
+    unless the posting explicitly says worldwide. This is decided from the
+    location/connector country, not from a list of city names in the JD, so
+    "Remote, US", "Dallas", "New York, NY" and "US only" all collapse to the same
+    `geo:country_pinned` rejection. No per-city keyword whack-a-mole.
+    """
     geo = criteria.geo
     lane_a = geo.get("lane_a", {})
     lane_b = geo.get("lane_b", {})
 
-    # Lane B: India
-    if info.country == "IN":
-        if not lane_b.get("enabled", True):
-            return None, "geo:lane_b_disabled"
-        if info.is_remote:
-            return "india_remote", None
-        if lane_b.get("allow_onsite") or info.is_hybrid and lane_b.get("allow_hybrid"):
-            if lane_b.get("require_wfh_signal"):
-                signals = [t.lower() for t in lane_b.get("wfh_terms", [])]
-                blob = (info.raw or "") + " " + ("hybrid" if info.is_hybrid else "")
-                if not any(s in blob for s in signals):
-                    return None, "geo:wfh_signal_missing"
-            return "india_onsite", None
-        return None, "geo:onsite_not_allowed"
+    lane_b_countries = {str(c).upper() for c in (lane_b.get("countries") or ["IN"])}
 
-    # Lane A: worldwide / region
+    # Lane B: India + the Gulf (or any other configured country).
+    if info.country:
+        if info.country in lane_b_countries:
+            if not lane_b.get("enabled", True):
+                return None, "geo:lane_b_disabled"
+            india = info.country == "IN"
+            remote_lane = "india_remote" if india else "mena_remote"
+            onsite_lane = "india_onsite" if india else "mena_onsite"
+            if info.is_remote:
+                return remote_lane, None
+            if info.is_hybrid:
+                if lane_b.get("allow_hybrid", True):
+                    return onsite_lane, None
+                return None, "geo:hybrid_not_allowed"
+            if lane_b.get("allow_onsite", True):
+                # A location like "Bengaluru, India" is an explicit onsite role.
+                # Demanding a WFH signal here is what silently rejected every
+                # India office job. Onsite is allowed directly.
+                return onsite_lane, None
+            return None, "geo:onsite_not_allowed"
+        # Any other country: US/UK/EU/CA/AU/... not applicable from India.
+        # There is deliberately no "relaxed" escape hatch for primary or
+        # aspirational functions: "Remote, US" is US-only, not worldwide.
+        return None, "geo:country_pinned"
+
+    # Lane A: explicit worldwide/global remote.
     if info.scope == "worldwide":
         return ("global_remote", None) if lane_a.get("enabled", True) else (None, "geo:lane_a_disabled")
 
+    # A broad region is only usable if it matches a market we can work in.
     if info.scope == "region":
-        allowed_region = info.region in ("APAC",) and lane_a.get("allow_region_remote")
-        if allowed_region:
+        allowed = info.region in ("APAC",) and lane_a.get("allow_region_remote")
+        if info.region == "ME" and lane_b.get("enabled", True):
+            allowed = True
+        if allowed:
             return "global_remote", None
         return None, "geo:region_pinned"
 
-    if info.scope == "country":
-        # Relaxed geo for aspirational functions: allow country-pinned remote
-        aspirational_relaxed = lane_a.get("aspirational_relaxed", False)
-        if aspirational_relaxed and parsed and parsed.function in criteria.aspirational_functions:
-            return "global_remote", None
-        # Primary functions: NO relaxation. Must be worldwide scope.
-        # "Remote, US" / "Remote, UK" etc. are country-pinned, not worldwide.
-        return None, "geo:country_pinned"
-
-    # unknown
-    if info.is_remote:
-        if lane_a.get("require_worldwide", True):
-            return None, "geo:unverifiable_remote"
+    # Bare "Remote" with no country and no worldwide phrase is usually a
+    # country-pinned US role in disguise. Reject unless explicitly enabled.
+    if info.is_remote and lane_a.get("allow_unknown_remote", False):
         return "global_remote", None
+    if info.is_remote:
+        return None, "geo:unverifiable_remote"
     return None, "geo:not_remote"

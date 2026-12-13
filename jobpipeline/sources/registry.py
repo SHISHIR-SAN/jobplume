@@ -4,11 +4,14 @@ from __future__ import annotations
 import os
 
 from jobpipeline.sources.ats import ATS_SOURCES
+from jobpipeline.sources.bamboohr import BambooHRSource
 from jobpipeline.sources.findwork import FindworkSource
 from jobpipeline.sources.jooble import JoobleSource
 from jobpipeline.sources.jobspy_source import JobSpySource
 from jobpipeline.sources.openapis import OPENAPI_SOURCES
+from jobpipeline.sources.workable import WorkableSource
 from jobpipeline.sources.workday import WorkdaySource
+from jobpipeline.sources.weworkremotely import WeWorkRemotelySource
 
 
 def _env_disabled() -> set[str]:
@@ -25,9 +28,12 @@ def build_sources(criteria, only: list[str] | None = None) -> list:
         for name, cls in ATS_SOURCES.items():
             built.append(cls())
         built.append(WorkdaySource())
+        built.append(BambooHRSource())
     if cfg.get("openapis", True):
         for name, cls in OPENAPI_SOURCES.items():
             built.append(cls())
+        built.append(WorkableSource())
+        built.append(WeWorkRemotelySource())
     if cfg.get("keyed", True):
         built.append(JoobleSource())
         built.append(FindworkSource())

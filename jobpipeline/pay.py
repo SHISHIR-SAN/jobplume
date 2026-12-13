@@ -25,6 +25,8 @@ FX_PER_USD = {
     "AUD": 1.52,
     "SGD": 1.34,
     "AED": 3.67,
+    "SAR": 3.75,
+    "QAR": 3.64,
 }
 
 HOURS_PER_MONTH = 2080 / 12   # 173.33
@@ -154,7 +156,7 @@ _PERIOD_WORDS = {
     "day": "day", "daily": "day",
 }
 _CURRENCY_TOKEN = rf"(?:{re.escape('₹')}|{re.escape('$')}|{re.escape('€')}|{re.escape('£')}|"
-_CURRENCY_TOKEN += r"\bINR\b|\bUSD\b|\bEUR\b|\bGBP\b|\bCAD\b|\bAUD\b)"
+_CURRENCY_TOKEN += r"\bINR\b|\bUSD\b|\bEUR\b|\bGBP\b|\bCAD\b|\bAUD\b|\bAED\b|\bSAR\b|\bQAR\b)"
 _LPA = re.compile(r"(\d{1,3}(?:\.\d+)?)\s*(?:lpa|lakhs?|lacs?)", re.I)
 _RANGE = re.compile(
     rf"(?:{_CURRENCY_TOKEN}\s*)?{_NUM}" +
@@ -182,7 +184,7 @@ def _currency_of(text: str, default: str = "INR") -> str:
     for sym, code in CURRENCY_SYMBOLS.items():
         if sym in text:
             return code
-    for code in ("INR", "USD", "EUR", "GBP", "CAD", "AUD"):
+    for code in ("INR", "USD", "EUR", "GBP", "CAD", "AUD", "AED", "SAR", "QAR"):
         if re.search(rf"\b{code}\b", text, re.I):
             return code
     return default

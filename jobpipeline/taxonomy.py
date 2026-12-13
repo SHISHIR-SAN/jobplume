@@ -190,6 +190,15 @@ class Taxonomy:
 
     # ---------------------------------------------------------------- domain
     def best_domain(self, title: str, description: str, company: str = "") -> tuple[str | None, float, list[str]]:
+        """Score a domain conservatively.
+
+        The old scorer added +0.5 for every term found in the *body*, so a JD
+        that merely mentioned "AI", "model", "product" or "cloud" was labelled
+        "ai data annotation" and got a +15 boost. That is how a Financial
+        Analyst ended up with `domain: ai data annotation` and outranked real
+        annotation work. Title/company hits are strong; body hits are weak;
+        the total is capped so generic JDs cannot accumulate a domain.
+        """
         t = normalize(title)
         body = normalize(description[:2000])
         co = normalize(company)
@@ -201,16 +210,20 @@ class Taxonomy:
                 if _word_hit(term, t):
                     score += 0.5
                     hits.append(term)
-                elif _word_hit(term, body):
-                    score += 0.3
+                elif body and _word_hit(term, body):
+                    score += 0.08
                     hits.append(term)
             for c in spec.get("companies", []):
                 if normalize(c) and _phrase_in(normalize(c), co):
                     score += 0.6
                     hits.append(c)
                     break
+            score = min(score, 1.5)
             if score > best[1]:
                 best = (key, round(score, 3), hits)
+        # Below 0.5 means only incidental body mentions: no domain.
+        if best[1] < 0.5:
+            return None, 0.0, []
         return best
 
     # ------------------------------------------------------------------ parse

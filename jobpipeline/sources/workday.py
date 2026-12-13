@@ -20,7 +20,7 @@ import requests
 
 from jobpipeline.models import Job
 from jobpipeline.pay import extract_salary
-from jobpipeline.sources.ats import country_code, load_slugs
+from jobpipeline.sources.ats import country_code, load_slugs, priority_slugs
 from jobpipeline.sources.base import (
     UA, Source, SourceError, parse_dt, strip_html, title_prefilter,
 )
@@ -79,7 +79,9 @@ class WorkdaySource(Source):
             budget = int(criteria.sources.get("budgets", {}).get(
                 "workday_slugs_per_run", self.budget_default))
         budget = int(budget)
-        seeds = _rotate(self._seeds, budget)
+        priority = priority_slugs(self.name)
+        seeds = priority + _rotate([s for s in self._seeds if s not in set(priority)],
+                                   max(0, budget - len(priority)))
         jobs: list[Job] = []
         errors = 0
 

@@ -11,6 +11,8 @@ artifacts/
 # Secrets & local config (never commit)
 config.json
 .env
+.env.local
+.env.*.local
 
 # Databases (live data lives on disk, not in git)
 *.db

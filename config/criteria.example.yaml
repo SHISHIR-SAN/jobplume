@@ -18,11 +18,21 @@ profile:
     - data annotator
     - data labeling specialist
     - quality analyst
+    - qa analyst
     - customer success manager
-    - trust and safety analyst
+    - customer support associate
+    - customer service associate
+    - process associate
+    - process executive
+    - team leader
     - operations manager
+    - operations executive
+    - trust and safety analyst
     - transaction analyst
+    - kyc analyst
+    - fraud analyst
     - business development executive
+    - gis analyst
   skills:
     - communication
     - stakeholder management
@@ -100,16 +110,16 @@ geo:
     enabled: true
     require_worldwide: true
     allow_region_remote: true
-    # If true, aspirational functions can pass with country-pinned remote (Lane A relaxed)
-    aspirational_relaxed: true
-    # primary_relaxed: false  -- DO NOT ENABLE. Primary functions need worldwide scope.
-    # "Remote, US" jobs are NOT worldwide. They are US-only.
+    # A bare "Remote" with no country is usually a US-only role in disguise.
+    # Only turn this on if you want to review those manually.
+    allow_unknown_remote: false
   lane_b:
     enabled: true
     countries: [IN, AE, SA, QA, KW, BH, OM]
     allow_onsite: true
     allow_hybrid: true
-    require_wfh_signal: true
+    # Onsite roles are allowed directly; a WFH signal is not required.
+    require_wfh_signal: false
     wfh_terms: [remote, work from home, wfh, hybrid, flexible, distributed]
 
 pay:
@@ -119,6 +129,8 @@ pay:
   lanes:
     india_onsite:  { currency: INR, period: month, basis: take_home, min: 100000, max: 250000, enforce_min: true, enforce_max: false }
     india_remote:  { currency: INR, period: month, basis: take_home, min: 100000, max: 300000, enforce_min: true, enforce_max: false }
+    mena_onsite:   { currency: AED, period: month, basis: take_home, min: 4000,   max: 30000,  enforce_min: false, enforce_max: false }
+    mena_remote:   { currency: AED, period: month, basis: take_home, min: 4000,   max: 40000,  enforce_min: false, enforce_max: false }
     global_remote: { currency: USD, period: month, basis: take_home, min: 2000,   max: 6000,   enforce_min: true, enforce_max: false }
   hourly: { floor_usd: 10, ceiling_usd: 150, assumed_hours_week: 40 }
 
@@ -138,6 +150,9 @@ freshness:
     remoteok: 14
     jooble: 14
     findwork: 14
+    workable: 21
+    bamboohr: 60
+    weworkremotely: 30
   on_missing_posted_at: deprioritize
 
 quality:
@@ -158,19 +173,10 @@ negative_keywords:
   - data entry
   - typing job
   - insurance sales
-  - "us only"
-  - "united states only"
-  - "usa only"
-  - "u.s. only"
-  - "u.s.a. only"
-  - "us citizens"
-  - "us residents"
-  - "authorized to work in the us"
-  - "authorized to work in united states"
-  - "must be located in the us"
-  - "must be based in the us"
-  - "us-based only"
-  - "united states-based"
+  # Country eligibility is handled by the geo gate (US/UK/EU roles are
+  # rejected from the location field), not by an ever-growing keyword list.
+  # Keeping those keywords here also risked blocking roles that merely mention
+  # "US" in the JD while being genuinely global.
 
 scoring:
   threshold: 45
@@ -195,6 +201,8 @@ sources:
     ats_slugs_per_run: 2000
     jobspy_per_run: 6
     findwork_per_run: 4
+    workable_queries_per_run: 40
+    bamboohr_slugs_per_run: 300
     scraper_pages_per_run: 200
   disabled: []
 

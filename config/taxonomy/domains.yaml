@@ -5,26 +5,32 @@ domains:
     boost: 15
     strict: false
     terms:
-      - ai
-      - a.i.
+      # Deliberately specific. Generic words ("ai", "model", "prompt") used to
+      # label almost every tech JD as annotation and swamp the ranking.
       - artificial intelligence
       - machine learning
       - llm
       - rlhf
       - annotation
+      - annotator
       - labeling
       - labell
       - red team
-      - prompt
-      - model
+      - red teaming
+      - prompt engineering
       - dataset
       - training data
       - computer vision
       - nlp
-      - generative
+      - generative ai
       - genai
       - foundation model
-      - data quality
+      - model evaluation
+      - ai trainer
+      - ai data
+      - ai training
+      - data annotation
+      - data labeling
     companies:
       - scale ai
       - outlier
@@ -73,15 +79,12 @@ domains:
     boost: 5
     strict: false
     terms:
+      # Only genuinely SaaS-specific terms; "platform/product/software/cloud"
+      # appear in nearly every posting and made this domain meaningless.
       - saas
-      - platform
-      - b2b
-      - cloud
-      - api
-      - product
-      - startup
-      - scale-up
-      - software
+      - b2b saas
+      - enterprise software
+      - subscription software
     companies: []
 
   bpo_services:

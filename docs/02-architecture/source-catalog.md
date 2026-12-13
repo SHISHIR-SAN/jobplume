@@ -10,15 +10,14 @@ Status legend: **live** = implemented and working · **add** = planned ·
 | Greenhouse | `boards-api.greenhouse.io/v1/boards/{slug}/jobs?content=true` | live | high |
 | Lever | `api.lever.co/v0/postings/{slug}?mode=json` | live | high |
 | Ashby | `api.ashbyhq.com/posting-api/job-board/{slug}` | live | high |
-| SmartRecruiters | `api.smartrecruiters.com/v1/companies/{slug}/postings` | live | high |
-| Workable | `apply.workable.com/api/v1/widget/accounts/{slug}` | live | medium |
-| Recruitee | `{slug}.recruitee.com/api/offers/` | live | medium |
-| BambooHR | `{slug}.bamboohr.com/careers/list` | live | medium |
-| Teamtailor | public JSON per company | live | medium |
-| Softgarden | public JSON per company | live | low |
-| **Workday** | `{tenant}.wd{n}.myworkdayjobs.com/wday/cxs/{tenant}/{site}/jobs` (POST) | **add — priority 1** | **very high** |
-| **iCIMS** | `{slug}.icims.com/jobs/search` + JSON | **add** | high |
-| **Paylocity** | public board JSON | **add** | high |
+| **Workday** | `{tenant}.wd{n}.myworkdayjobs.com/wday/cxs/{tenant}/{site}/jobs` (POST) | **live** | **very high** |
+| **BambooHR** | `{slug}.bamboohr.com/careers/list` + `/careers/{id}/detail` | **live** | medium |
+| SmartRecruiters | `api.smartrecruiters.com/v1/companies/{slug}/postings` | add (no slug inventory) | high |
+| Recruitee | `{slug}.recruitee.com/api/offers/` | add (no slug inventory) | medium |
+| Teamtailor | public JSON per company | add | medium |
+| Softgarden | public JSON per company | add | low |
+| iCIMS | `{slug}.icims.com/jobs/search` + JSON | add | high |
+| Paylocity | public board JSON (`window.pageData`) | add | high |
 | Personio | `{slug}.jobs.personio.de/xml` | add (later) | low |
 | Join.com | `join.com/companies/{slug}/jobs` | add (later) | low |
 | Breezy | `{slug}.breezy.hr/json` | parked | low |
@@ -45,17 +44,19 @@ re-derived if this ever commercializes. The Figshare file is CC BY 4.0.
 
 | Source | Notes |
 |---|---|
+| **Workable global search** | `jobs.workable.com/api/v1/jobs` — keyless, filters by country; the main free India + Gulf volume lane |
 | Remotive | remote-only, curated, decent salary data |
 | RemoteOK | remote, high volume |
 | Himalayas | remote, includes salary ranges |
 | Jobicy | remote, paginated |
+| **We Work Remotely** | per-category RSS with a `region` element (worldwide vs country-only) — live |
 | Arbeitnow | EU-heavy, paginated |
 | Landing.jobs | EU/tech |
-| The Muse | large, paginated |
+| The Muse | large, paginated (Cloudflare 403 in CI) |
 | NoFluffJobs | EU, salary mandatory |
 | JobTech Sweden | Swedish public API |
 | HN "Who is hiring" | via Algolia API, free, very fresh |
-| WeWorkRemotely, Remote.co, SkipTheDrive, WorkingNomads | RSS |
+| Remote.co, SkipTheDrive, WorkingNomads | RSS |
 | Python.org, BerlinStartupJobs | RSS |
 | Wellfound, Jobgether, Soto | public/unofficial endpoints |
 
