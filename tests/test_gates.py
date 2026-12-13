@@ -69,7 +69,23 @@ def test_non_target_function_rejected(crit, tax):
 
 
 def test_country_pinned_remote_rejected(crit, tax):
-    out = evaluate(make_job(location="United States", is_remote=True), crit, tax)
+    # Use criteria without relaxed geo to test base behavior
+    strict_crit = criteria_mod.load_document({
+        "functions": ["ai_training_annotation"],
+        "seniority": {"allow": ["senior", "mid"], "reject": ["entry"]},
+        "geo": {"lane_a": {"enabled": True, "require_worldwide": True, "allow_region_remote": True},
+                "lane_b": {"enabled": True, "countries": ["IN"], "allow_onsite": True, "allow_hybrid": True, "require_wfh_signal": True}},
+        "pay": {"compare_currency": "INR", "ctc_factor": 0.75, "unknown_policy": "deprioritize",
+                "lanes": {"india_onsite": {"currency": "INR", "period": "month", "basis": "take_home", "min": 100000, "max": 250000, "enforce_min": True, "enforce_max": False},
+                          "india_remote": {"currency": "INR", "period": "month", "basis": "take_home", "min": 100000, "max": 300000, "enforce_min": True, "enforce_max": False},
+                          "global_remote": {"currency": "USD", "period": "month", "basis": "take_home", "min": 2000, "max": 6000, "enforce_min": True, "enforce_max": False}}},
+        "freshness": {"max_age_days": 14, "hard_max_age_days": 14, "per_source": {}, "on_missing_posted_at": "deprioritize"},
+        "quality": {"min_score": 40, "block_agencies": True},
+        "scoring": {"threshold": 45, "weights": {"title_similarity": 0.35, "skill_coverage": 0.25, "keyword_coverage": 0.20, "domain": 0.10, "recency": 0.10}},
+        "sources": {"ats": True, "openapis": True, "keyed": True, "aggregators": True, "scrapers": True, "platform_registry": True, "budgets": {}},
+        "delivery": {"telegram": True, "csv": True, "tier_a_cap": 20, "tier_b_batch": 80, "tier_a_min_score": 30, "tier_b_min_score": 18},
+    })
+    out = evaluate(make_job(location="United States", is_remote=True), strict_crit, tax)
     assert not out.accepted and out.stage == "geo"
     assert out.reason == "geo:country_pinned"
 
