@@ -59,7 +59,8 @@ jobs:
           if [ "${{ inputs.dry_run }}" = "true" ]; then
             python -m jobpipeline.run --once --dry-run
           else
-            python -m jobpipeline.run --once --send-digest
+            # One-time: force criteria from file to update Turso with aspirational_relaxed: true
+            python -m jobpipeline.run --once --send-digest --force-criteria-from-file
           fi
 
       - name: Upload CSV

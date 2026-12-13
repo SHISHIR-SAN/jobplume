@@ -100,7 +100,7 @@ geo:
     require_worldwide: true
     allow_region_remote: true
     # If true, aspirational functions can pass with country-pinned remote (Lane A relaxed)
-    aspirational_relaxed: false
+    aspirational_relaxed: true
   lane_b:
     enabled: true
     countries: [IN]

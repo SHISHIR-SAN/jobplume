@@ -302,6 +302,8 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--criteria", default=os.environ.get("JSP_CRITERIA", ""))
     ap.add_argument("--check-live", action="store_true", help="HEAD-check apply URLs")
     ap.add_argument("--seed-criteria", action="store_true", help="write criteria YAML into the DB")
+    ap.add_argument("--force-criteria-from-file", action="store_true",
+                    help="ignore Turso criteria, use file criteria and push to Turso")
     args = ap.parse_args(argv)
 
     criteria = criteria_mod.load(args.criteria or None)
@@ -314,6 +316,10 @@ def main(argv: list[str] | None = None) -> int:
         storage = Storage(args.db)
         if args.seed_criteria:
             storage.set_criteria(criteria.document, version=criteria.version)
+        elif args.force_criteria_from_file:
+            # Overwrite Turso with file criteria: set locally, skip pull, push will update Turso
+            storage.set_criteria(criteria.document, version=criteria.version)
+            print("forced criteria from file (will push to Turso)")
         else:
             try:
                 pulled = sync.pull_from_env(storage)
@@ -323,13 +329,13 @@ def main(argv: list[str] | None = None) -> int:
             except Exception as e:  # noqa: BLE001
                 print(f"turso pull skipped: {str(e)[:300]}")
 
-        stored = storage.get_criteria()
-        if stored and stored.get("document"):
-            # Dashboard edits win over the file once the DB has a document.
-            criteria = criteria_mod.load_document(
-                stored["document"], int(stored.get("version") or 1))
-        elif stored is None:
-            storage.set_criteria(criteria.document, version=criteria.version)
+            stored = storage.get_criteria()
+            if stored and stored.get("document"):
+                # Dashboard edits win over the file once the DB has a document.
+                criteria = criteria_mod.load_document(
+                    stored["document"], int(stored.get("version") or 1))
+            elif stored is None:
+                storage.set_criteria(criteria.document, version=criteria.version)
 
     started = time.time()
     result = scan(criteria, storage, only=only, limit=limit,
