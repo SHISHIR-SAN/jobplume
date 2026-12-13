@@ -39,18 +39,8 @@ jobs:
         continue-on-error: true
         run: pip install python-jobspy==1.1.82
 
-      # SQLite persistence without a VM or a paid DB: restore the newest cache,
-      # run, then save under a fresh key. Turso replaces this later.
-      #
-      # Key prefix v3 = invalidate v2 cache (duplicate poisoning).
-      - name: Restore job DB
-        uses: actions/cache/restore@v4
-        with:
-          path: data/jobs.db
-          key: jsp-db-v3-${{ github.run_id }}
-          restore-keys: |
-            jsp-db-v3-
-
+      # Turso is the durable store. Local DB is created fresh each run,
+      # populated by `turso pull`, then pushed back. No cache needed.
       - name: Scan
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
@@ -71,13 +61,6 @@ jobs:
           else
             python -m jobpipeline.run --once --send-digest
           fi
-
-      - name: Save job DB
-        if: always()
-        uses: actions/cache/save@v4
-        with:
-          path: data/jobs.db
-          key: jsp-db-v3-${{ github.run_id }}
 
       - name: Upload CSV
         if: always()
