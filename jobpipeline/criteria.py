@@ -68,6 +68,7 @@ DEFAULTS: dict[str, Any] = {
                 "budgets": {"jooble_per_day": 100, "workday_slugs_per_run": 400,
                             "ats_slugs_per_run": 600, "jobspy_per_run": 6,
                             "findwork_per_run": 4, "foundit_per_run": 40,
+                            "timesjobs_per_run": 40,
                             "scraper_pages_per_run": 200},
                 "disabled": []},
     "delivery": {"telegram": True, "csv": True, "tier_a_cap": 20,

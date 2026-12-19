@@ -154,6 +154,7 @@ freshness:
     bamboohr: 60
     weworkremotely: 30
     foundit: 30
+    timesjobs: 30
   on_missing_posted_at: deprioritize
 
 quality:
@@ -205,6 +206,7 @@ sources:
     workable_queries_per_run: 40
     bamboohr_slugs_per_run: 300
     foundit_per_run: 40
+    timesjobs_per_run: 40
     scraper_pages_per_run: 200
   disabled: []
 

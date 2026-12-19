@@ -46,6 +46,7 @@ re-derived if this ever commercializes. The Figshare file is CC BY 4.0.
 |---|---|
 | **Workable global search** | `jobs.workable.com/api/v1/jobs` — keyless, filters by country; the main free India + Gulf volume lane |
 | **Foundit (India)** | `foundit.in/middleware/jobsearch` — keyless XHR JSON, India-only, high volume; needs a browser UA |
+| **TimesJobs (India + Gulf)** | `tjapi.timesjobs.com/search/api/v1/search/jobs/list` (POST, keyless) — India + Dubai/Abu Dhabi/Sharjah locations; list payload has little/no salary but real dates |
 | Remotive | remote-only, curated, decent salary data |
 | RemoteOK | remote, high volume |
 | Himalayas | remote, includes salary ranges |
@@ -102,9 +103,10 @@ when possible; the aggregator URL is a fallback.
 
 ## Lane E — Scraper engine
 
-For portals with no API: Shine, TimesJobs, Instahyre, Cutshort, Hirist and
-annotation platforms. **Foundit is now served by its keyless JSON endpoint**
-(Lane B), so it is no longer a scrape target. See
+For portals with no API: Shine, Instahyre, Cutshort, Hirist and
+annotation platforms. **Foundit and TimesJobs are now served by keyless JSON
+endpoints** (Lane B), so they are no longer scrape targets. TimesJobs also
+exposes Dubai/Abu Dhabi/Sharjah locations (useful for Gulf coverage). See
 `03-design/scraping-engine.md`. Extraction order: **JSON-LD → RSS → sitemap →
 YAML selectors → Playwright.**
 

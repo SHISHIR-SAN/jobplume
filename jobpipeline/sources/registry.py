@@ -10,6 +10,7 @@ from jobpipeline.sources.foundit import FounditSource
 from jobpipeline.sources.jooble import JoobleSource
 from jobpipeline.sources.jobspy_source import JobSpySource
 from jobpipeline.sources.openapis import OPENAPI_SOURCES
+from jobpipeline.sources.timesjobs import TimesJobsSource
 from jobpipeline.sources.workable import WorkableSource
 from jobpipeline.sources.workday import WorkdaySource
 from jobpipeline.sources.weworkremotely import WeWorkRemotelySource
@@ -36,6 +37,7 @@ def build_sources(criteria, only: list[str] | None = None) -> list:
         built.append(WorkableSource())
         built.append(WeWorkRemotelySource())
         built.append(FounditSource())
+        built.append(TimesJobsSource())
     if cfg.get("keyed", True):
         built.append(JoobleSource())
         built.append(FindworkSource())

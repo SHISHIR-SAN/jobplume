@@ -42,7 +42,7 @@ The script sets:
 Add open APIs to the same run if you want:
 
 ```bash
-JSP_LOCAL_SOURCES=jobspy,workable,bamboohr,weworkremotely,foundit ./scripts/local_scan.sh
+JSP_LOCAL_SOURCES=jobspy,workable,bamboohr,weworkremotely,foundit,timesjobs ./scripts/local_scan.sh
 ```
 
 ## What to expect

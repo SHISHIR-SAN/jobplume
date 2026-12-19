@@ -10,7 +10,8 @@ from jobpipeline.sources.weworkremotely import _location, _split_title
 
 def test_registry_includes_new_sources():
     names = source_names(criteria_mod.load())
-    assert {"workable", "bamboohr", "weworkremotely", "foundit"} <= set(names)
+    assert {"workable", "bamboohr", "weworkremotely", "foundit",
+            "timesjobs"} <= set(names)
 
 
 def test_workable_queries_cover_every_primary_function():
@@ -153,3 +154,73 @@ def test_foundit_remote_detection():
         "applyUrl": "https://x/1",
     })
     assert job is not None and job.is_remote is True
+
+
+def test_timesjobs_mapping_and_salary():
+    from jobpipeline.sources.timesjobs import TimesJobsSource, _salary
+
+    raw = {
+        "jobId": "81411240",
+        "title": "Quality Analyst",
+        "company": "Acme",
+        "location": "Bengaluru",
+        "jobType": "On-site",
+        "jobDetailUrl": "https://www.timesjobs.com/job-detail/qa-acme-1",
+        "postDate": "2026-12-11",
+        "lowSalary": 400000,
+        "highSalary": 800000,
+        "currency": "INR",
+        "skills": "Quality Assurance, SQL",
+        "jobFunction": "IT Software",
+        "experienceFrom": 2,
+        "experienceTo": 5,
+    }
+    job = TimesJobsSource()._to_job(raw, country_code="IN")
+    assert job is not None
+    assert job.country_code == "IN"
+    assert job.is_remote is False
+    assert job.posted_at is not None
+    assert job.salary is not None
+    assert (job.salary.min, job.salary.max) == (400000, 800000)
+    assert "Skills: Quality Assurance" in job.description
+
+    # -1 means "not disclosed", not negative pay.
+    assert _salary({"lowSalary": -1, "highSalary": -1}) is None
+    # Only one bound present still yields a salary.
+    one = _salary({"lowSalary": 600000, "highSalary": -1, "currency": "INR"})
+    assert one is not None and one.min == 600000 and one.max is None
+
+
+def test_timesjobs_remote_and_gulf_country():
+    from jobpipeline.sources.timesjobs import TimesJobsSource
+
+    remote = TimesJobsSource()._to_job({
+        "jobId": "1", "title": "Customer Support Associate",
+        "company": "X", "location": "India", "jobType": "WFH",
+        "jobDetailUrl": "https://x/1",
+    }, country_code="IN")
+    assert remote is not None and remote.is_remote is True
+
+    gulf = TimesJobsSource()._to_job({
+        "jobId": "2", "title": "Operations Executive",
+        "company": "Y", "location": "Dubai", "jobType": "On-site",
+        "jobDetailUrl": "https://x/2",
+    }, country_code="AE")
+    assert gulf is not None
+    assert gulf.country_code == "AE" and gulf.is_remote is False
+
+
+def test_timesjobs_query_plan_covers_primary_and_gulf():
+    from jobpipeline.sources.timesjobs import _query_plan
+
+    crit = criteria_mod.load()
+    plan = _query_plan(crit, 40)
+    assert len(plan) == 40
+    locations = {loc for _, loc, _ in plan}
+    assert "India" in locations
+    assert locations & {"Dubai", "Abu Dhabi", "Sharjah"}
+    # Every primary function is searched before aspirational terms.
+    phrases = {term for term, _, _ in plan}
+    for fn in crit.primary_functions[:10]:
+        from jobpipeline.sources.timesjobs import _term
+        assert _term(fn, date.today().toordinal()) in phrases
