@@ -73,6 +73,8 @@ DEFAULTS: dict[str, Any] = {
                 "disabled": []},
     "delivery": {"telegram": True, "csv": True, "tier_a_cap": 20,
                  "tier_b_batch": 80, "tier_a_min_score": 30, "tier_b_min_score": 18,
+                 "digest_fallback_to_b": True, "digest_fallback_min": 5,
+                 "digest_fallback_aspirational_max": 5,
                  "follow_up_days": [5, 10], "resume_variants": ["base"]},
     "taxonomy_overrides": {"extra_function_stems": {}, "extra_domain_terms": {},
                            "blocked_titles": []},

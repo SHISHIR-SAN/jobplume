@@ -27,6 +27,7 @@ it only calls same-origin `/api/*`, and the Pages Functions hold the keys.
 |---|---|---|---|
 | `TURSO_URL` | Actions + Pages | yes | libSQL database URL |
 | `TURSO_TOKEN` | Actions + Pages | yes | database token (read/write) |
+| `CRITERIA_YAML_B64` | Actions | one-time | base64 of your private criteria YAML; used by `seed_private_criteria` dispatch only |
 | `TELEGRAM_BOT_TOKEN` | Actions | for digest | push-only digest |
 | `TELEGRAM_CHAT_ID` | Actions | for digest | destination chat |
 | `JOOBLE_API_KEY` | Actions | no | Jooble; source self-disables without it |
@@ -40,6 +41,30 @@ it only calls same-origin `/api/*`, and the Pages Functions hold the keys.
 
 Never set `DEV_BYPASS` in Pages. `TURSO_TOKEN` must be a **database** token
 (`turso db tokens create`), not a Platform API token.
+
+## Restoring private criteria after `force_criteria`
+
+The one-time `force_criteria` dispatch replaced the stored Turso criteria with
+`config/criteria.example.yaml`. To restore your real profile without ever
+committing it:
+
+1. Keep the private YAML **outside** the repo (for example
+   `~/private/jobplume-criteria.yaml`). It must use the same schema as
+   `config/criteria.example.yaml`.
+2. Base64-encode it into a single line:
+   ```bash
+   base64 -w0 ~/private/jobplume-criteria.yaml   # Linux
+   # macOS: base64 -i ~/private/jobplume-criteria.yaml | tr -d '\n'
+   ```
+3. Store that line as the Actions secret `CRITERIA_YAML_B64`.
+4. Dispatch `scan.yml` with **only** `seed_private_criteria` checked. The runner
+   decodes it to `$RUNNER_TEMP` (never into the repo), pulls the existing Turso
+   jobs so IDs stay stable, overwrites the criteria document, and pushes it
+   back. Later scheduled runs read Turso normally; no flag is needed.
+5. Delete the secret after the seed if you do not want it stored in Actions.
+
+Dispatching both `seed_private_criteria` and `force_criteria` is invalid — the
+private secret takes precedence and the example is ignored.
 
 ## Adding a job-board / aggregator API
 

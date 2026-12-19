@@ -107,6 +107,27 @@ Historically the most common false alarm.
 - Force: dashboard → **Send digest now**, or
   `python -m jobpipeline.run --once --send-digest`.
 
+## Step 2.5 — Read the `DIGEST:` line in the run log
+
+Every run now prints a single decision line before the counters table:
+
+```
+DIGEST: send=yes (digest_time) · queue=43 A=5 B=31 · selected=20/20 · reason=thin Tier A (5) + 15 Tier B
+```
+
+It tells you four things at once:
+
+- `send=` and the gate reason (`digest_time`, `forced`, `throttled (Xh since last
+  delivery)`, `first delivery`, `stale backlog`).
+- How many queued matches exist and their tier split.
+- How many cards were selected versus the `tier_a_cap`.
+- Why the selection looked the way it did. `thin Tier A` means the fallback
+  promoted Tier B rows into the digest. Primary-function B rows fill first;
+  aspirational rows are capped by `digest_fallback_aspirational_max`.
+
+If `send=no`, this is a scheduling/throttle issue, not a discovery problem. If
+`send=yes` but `selected=0`, inspect the function gate and tier floors.
+
 ## Step 3 — Tier A exists but no Telegram message
 
 | Check | Expected |

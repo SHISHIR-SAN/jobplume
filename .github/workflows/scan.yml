@@ -16,6 +16,10 @@ on:
         description: "One-time: push config/criteria.example.yaml into Turso"
         type: boolean
         default: false
+      seed_private_criteria:
+        description: "One-time: push private criteria from Actions secret CRITERIA_YAML_B64 into Turso"
+        type: boolean
+        default: false
 
 concurrency:
   group: scan
@@ -55,22 +59,34 @@ jobs:
           FINDWORK_API: ${{ secrets.FINDWORK_API }}
           TURSO_URL: ${{ secrets.TURSO_URL }}
           TURSO_TOKEN: ${{ secrets.TURSO_TOKEN }}
+          # Private criteria: base64 of a YAML document. Never commit this file.
+          CRITERIA_YAML_B64: ${{ secrets.CRITERIA_YAML_B64 }}
           # LinkedIn 429s hard on datacenter IPs; keep CI on Indeed + Google + Naukri + Glassdoor.
           JSP_JOPSPY_SITES: indeed,google,naukri,glassdoor
           JSP_JOPSPY_MAX_QUERIES: "12"
           JSP_JOPSPY_RESULTS: "25"
         run: |
           FORCE=""
-          if [ "${{ inputs.force_criteria }}" = "true" ]; then
+          CRITERIA=""
+          if [ "${{ inputs.seed_private_criteria }}" = "true" ]; then
+            if [ -z "${CRITERIA_YAML_B64:-}" ]; then
+              echo "::error::CRITERIA_YAML_B64 secret is not set"
+              exit 1
+            fi
+            # Decode into the runner temp dir (outside the repo, never uploaded).
+            printf '%s' "$CRITERIA_YAML_B64" | base64 -d > "$RUNNER_TEMP/criteria.private.yaml"
+            FORCE="--force-criteria-from-file"
+            CRITERIA="--criteria $RUNNER_TEMP/criteria.private.yaml"
+          elif [ "${{ inputs.force_criteria }}" = "true" ]; then
             FORCE="--force-criteria-from-file"
           fi
           if [ "${{ inputs.dry_run }}" = "true" ]; then
-            python -m jobpipeline.run --once --dry-run
+            python -m jobpipeline.run --once --dry-run $CRITERIA
           else
             # Criteria live in Turso (personal data is never in the repo).
             # Normal runs pull the stored document; only an explicit dispatch
-            # with force_criteria=true overwrites it from the example file.
-            python -m jobpipeline.run --once --send-digest $FORCE
+            # overwrites it — from the private secret or the example file.
+            python -m jobpipeline.run --once --send-digest $FORCE $CRITERIA
           fi
 
       - name: Upload CSV

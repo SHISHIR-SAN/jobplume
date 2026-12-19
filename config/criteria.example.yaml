@@ -218,6 +218,13 @@ delivery:
   csv: true
   tier_a_cap: 20
   tier_b_batch: 80
+  # When Tier A is thin, promote the best Tier B rows into the same digest up
+  # to tier_a_cap. Tier A still dominates the ranking; this only fills a
+  # digest that would otherwise be 0-2 cards.
+  digest_fallback_to_b: true
+  digest_fallback_min: 5
+  # Aspirational roles can fill leftover slots but never dominate the digest.
+  digest_fallback_aspirational_max: 5
   tier_a_min_score: 30
   tier_b_min_score: 18
   follow_up_days: [5, 10]

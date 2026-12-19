@@ -61,15 +61,24 @@ def _last_delivery_hours(storage) -> float | None:
         return None
 
 
-def should_send(criteria, storage, force: bool) -> bool:
-    if force or os.environ.get("JSP_ALWAYS_SEND") == "1":
-        return True
+def _send_gate(criteria, storage, force: bool) -> tuple[bool, str]:
+    """Return (send?, reason) so every run can explain its delivery decision."""
+    if force:
+        return True, "forced by --send-digest"
+    if os.environ.get("JSP_ALWAYS_SEND") == "1":
+        return True, "forced by JSP_ALWAYS_SEND"
     if _is_digest_time(criteria):
-        return True
+        return True, "digest_time"
     last = _last_delivery_hours(storage)
     if last is None:
-        return True                      # first run: always deliver
-    return last >= 20                    # stale backlog fallback
+        return True, "first delivery"
+    if last >= 20:
+        return True, f"stale backlog ({last:.1f}h since last delivery)"
+    return False, f"throttled ({last:.1f}h since last delivery)"
+
+
+def should_send(criteria, storage, force: bool) -> bool:
+    return _send_gate(criteria, storage, force)[0]
 
 
 def _stage_bucket(outcome) -> str:
@@ -136,6 +145,64 @@ def _retier(storage, criteria) -> None:
             tier = "C"
         storage.conn.execute("UPDATE user_jobs SET tier=? WHERE id=?", (tier, r["id"]))
     storage.conn.commit()
+
+
+def _digest_plan(criteria, queued: list) -> tuple[list, dict]:
+    """Choose digest rows and record why, including the thin-queue fallback.
+
+    Tier A is always the primary source. The fallback only fills leftover
+    slots, prefers resume-matched (primary) functions, and caps aspirational
+    roles so learning interests cannot take over the digest.
+    """
+    cap = int(criteria.delivery.get("tier_a_cap", 20))
+    min_a = int(criteria.delivery.get("digest_fallback_min", 5))
+    fallback = bool(criteria.delivery.get("digest_fallback_to_b", True))
+
+    rows = [r for r in queued if r["tier"] == "A"][:cap]
+    chosen = {int(r["id"]) for r in rows}
+    plan = {
+        "cap": cap,
+        "tier_a": len(rows),
+        "fallback": 0,
+        "fallback_primary": 0,
+        "fallback_aspirational": 0,
+        "reason": "tier_a",
+    }
+
+    if fallback and len(rows) < min_a:
+        primary = []
+        aspirational = []
+        primary_fns = set(criteria.primary_functions)
+        aspirational_fns = set(criteria.aspirational_functions)
+        for row in queued:
+            if int(row["id"]) in chosen or row["tier"] != "B":
+                continue
+            fn = row["function"]
+            if fn in primary_fns:
+                primary.append(row)
+            elif fn in aspirational_fns:
+                aspirational.append(row)
+
+        for row in primary[:cap - len(rows)]:
+            rows.append(row)
+            chosen.add(int(row["id"]))
+            plan["fallback_primary"] += 1
+
+        aspirational_cap = min(
+            int(criteria.delivery.get("digest_fallback_aspirational_max", 5)),
+            cap - len(rows),
+        )
+        for row in aspirational[:max(0, aspirational_cap)]:
+            rows.append(row)
+            chosen.add(int(row["id"]))
+            plan["fallback_aspirational"] += 1
+
+        plan["fallback"] = plan["fallback_primary"] + plan["fallback_aspirational"]
+        if plan["fallback"]:
+            plan["reason"] = f"thin Tier A ({plan['tier_a']}) + {plan['fallback']} Tier B"
+
+    plan["count"] = len(rows)
+    return rows, plan
 
 
 def scan(criteria, storage, *, only=None, limit=None, dry_run=False,
@@ -246,17 +313,44 @@ def scan(criteria, storage, *, only=None, limit=None, dry_run=False,
         csvout.write_rows(path, csvout.rows_from_queued(ab_rows))
         csv_path = str(path)
 
-    delivered = 0
-    if not dry_run and should_send(criteria, storage, force=force_send):
-        a_rows = [r for r in queued if r["tier"] == "A"]
+    if dry_run:
+        # No rows are written in dry-run mode, so estimate from the tier tally.
         cap = int(criteria.delivery.get("tier_a_cap", 20))
-        digest_rows = a_rows[:cap]
-        if digest_rows:
-            delivered = deliver.deliver(digest_rows, total_matches=len(queued), csv_path=csv_path or None)
+        digest_rows = []
+        digest_plan = {
+            "cap": cap,
+            "tier_a": tiers.get("A", 0),
+            "fallback": 0,
+            "fallback_primary": 0,
+            "fallback_aspirational": 0,
+            "count": min(cap, tiers.get("A", 0) + tiers.get("B", 0)),
+            "reason": "dry run estimate",
+        }
+        send, gate_reason = True, "dry run (delivery simulated)"
+        delivered = 0
+    else:
+        digest_rows, digest_plan = _digest_plan(criteria, queued)
+        send, gate_reason = _send_gate(criteria, storage, force=force_send)
+        delivered = 0
+        if send and digest_rows:
+            delivered = deliver.deliver(digest_rows, total_matches=len(queued),
+                                        csv_path=csv_path or None)
             if delivered:
                 storage.mark_delivered([int(r["id"]) for r in digest_rows])
-    if force_send and not dry_run and delivered == 0:
-        print("forced digest: no Tier A rows to send")
+
+    queue_total = sum(tiers.values()) if dry_run else len(queued)
+    digest_line = (
+        f"DIGEST: send={'yes' if send else 'no'} ({gate_reason}) · "
+        f"queue={queue_total} A={digest_plan['tier_a']} B={tiers.get('B', 0)} · "
+        f"selected={digest_plan['count']}/{digest_plan['cap']} · "
+        f"reason={digest_plan['reason']}"
+    )
+    print(digest_line)
+    if send and not dry_run and not digest_rows:
+        print("DIGEST: nothing selected — check tier floors and the primary function gate")
+
+    result_digest = {**digest_plan, "send": send, "gate": gate_reason,
+                     "delivered": delivered, "line": digest_line}
 
     text = report.print_report(counters, tiers, delivered=delivered, csv_path=csv_path)
     if all_errors:
@@ -274,7 +368,8 @@ def scan(criteria, storage, *, only=None, limit=None, dry_run=False,
             errors_json=all_errors,
         )
     return {"counters": counters, "tiers": tiers, "delivered": delivered,
-            "csv": csv_path, "report": text, "errors": all_errors, "run_id": run_id}
+            "csv": csv_path, "report": text, "errors": all_errors,
+            "digest": result_digest, "run_id": run_id}
 
 
 def _why(outcome, job, criteria) -> str:

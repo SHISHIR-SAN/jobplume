@@ -77,3 +77,65 @@ def test_csv_emitted(crit, monkeypatch, tmp_path):
     content = open(result["csv"], encoding="utf-8").read()
     assert "tier,score,title" in content
     assert "AI Trainer" in content
+
+
+def _queued(*triples):
+    return [{"id": i, "tier": t, "function": f} for i, t, f in triples]
+
+
+def test_digest_fallback_prefers_primary_and_caps_aspirational(crit):
+    rows, plan = runner._digest_plan(crit, _queued(
+        (1, "A", "ai_training_annotation"),
+        (2, "B", "frontend_engineering"),
+        (3, "B", "qa_quality"),
+        (4, "B", "backend_engineering"),
+    ))
+    # Primary B (qa_quality) leads the fallback; aspirational roles only fill
+    # leftover slots and are capped so they cannot dominate the digest.
+    assert [r["id"] for r in rows] == [1, 3, 2, 4]
+    assert plan["fallback_primary"] == 1
+    assert plan["fallback_aspirational"] == 2
+    assert "thin Tier A" in plan["reason"]
+
+
+def test_digest_aspirational_cap_is_configurable(crit):
+    crit.document["delivery"]["digest_fallback_aspirational_max"] = 1
+    rows, plan = runner._digest_plan(crit, _queued(
+        (1, "A", "ai_training_annotation"),
+        (2, "B", "frontend_engineering"),
+        (3, "B", "backend_engineering"),
+    ))
+    assert [r["id"] for r in rows] == [1, 2]
+    assert plan["fallback_aspirational"] == 1
+
+
+def test_digest_fallback_can_be_disabled(crit):
+    crit.document["delivery"]["digest_fallback_to_b"] = False
+    rows, plan = runner._digest_plan(crit, _queued(
+        (1, "A", "ai_training_annotation"),
+        (2, "B", "qa_quality"),
+    ))
+    assert [r["id"] for r in rows] == [1]
+    assert plan["fallback"] == 0
+
+
+def test_send_gate_reports_reason(crit, monkeypatch):
+    monkeypatch.setattr(runner, "_is_digest_time", lambda c: False)
+    storage = Storage(":memory:")
+    send, reason = runner._send_gate(crit, storage, force=False)
+    assert send is True
+    assert reason == "first delivery"
+
+    now = runner.now_utc().isoformat()
+    storage.conn.execute(
+        "INSERT INTO user_jobs(user_id, job_id, state, delivered_at, created_at) "
+        "VALUES (1, 1, 'DELIVERED', ?, ?)", (now, now))
+    storage.conn.commit()
+    send, reason = runner._send_gate(crit, storage, force=False)
+    assert send is False
+    assert "throttled" in reason
+
+    send, reason = runner._send_gate(crit, storage, force=True)
+    assert send is True
+    assert "forced" in reason
+    storage.close()
