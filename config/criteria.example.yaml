@@ -114,8 +114,10 @@ geo:
     # Only turn this on if you want to review those manually.
     allow_unknown_remote: false
   lane_b:
+    # Lane B is for physical/market-specific roles the operator can take.
+    # India only (Gulf removed by operator choice). Worldwide-remote stays in lane_a.
     enabled: true
-    countries: [IN, AE, SA, QA, KW, BH, OM]
+    countries: [IN]
     allow_onsite: true
     allow_hybrid: true
     # Onsite roles are allowed directly; a WFH signal is not required.
@@ -208,7 +210,8 @@ sources:
     foundit_per_run: 40
     timesjobs_per_run: 40
     scraper_pages_per_run: 200
-  disabled: []
+  # timesjobs: disabled by default (keyword appears ignored; noisy listings).
+  disabled: [timesjobs]
 
 delivery:
   telegram: true

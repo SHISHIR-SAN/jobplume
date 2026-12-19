@@ -22,15 +22,16 @@ else
   PY=python3
 fi
 
-# Include onsite/hybrid India roles, plus the Gulf.
+# Include onsite/hybrid India roles. Worldwide-remote comes from lane_a sources.
+# (Gulf removed by operator choice; add locations back only if needed.)
 export JSP_JOPSPY_SITES="${JSP_JOPSPY_SITES:-naukri,bayt,linkedin,indeed,google}"
-export JSP_JOPSPY_LOCATIONS="${JSP_JOPSPY_LOCATIONS:-India,Dubai,United Arab Emirates,Saudi Arabia,Qatar,Kuwait,Bahrain,Oman,Abu Dhabi}"
+export JSP_JOPSPY_LOCATIONS="${JSP_JOPSPY_LOCATIONS:-India}"
 export JSP_JOPSPY_REMOTE_ONLY="${JSP_JOPSPY_REMOTE_ONLY:-0}"
 export JSP_JOPSPY_RESULTS="${JSP_JOPSPY_RESULTS:-25}"
 export JSP_JOPSPY_MAX_QUERIES="${JSP_JOPSPY_MAX_QUERIES:-24}"
 
 # JobSpy is the point of running locally. Add open APIs if you want extras:
-#   JSP_LOCAL_SOURCES=jobspy,workable,bamboohr,weworkremotely
+#   JSP_LOCAL_SOURCES=jobspy,workable,bamboohr,weworkremotely,foundit
 SOURCES="${JSP_LOCAL_SOURCES:-jobspy}"
 
 echo "Local scan: sources=$SOURCES sites=$JSP_JOPSPY_SITES"

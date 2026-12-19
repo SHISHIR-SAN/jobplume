@@ -140,3 +140,26 @@ def test_toronto_province_suffix_is_canada():
     info = classify(make(location="Toronto, ON", is_remote=True))
     assert info.country == "CA"
     assert lane_for(info, criteria_mod.load())[1] == "geo:country_pinned"
+
+
+def test_bare_remote_from_trusted_remote_board_is_allowed():
+    # Remote-only boards sometimes omit country/worldwide text. Country-pinned
+    # rows are already rejected above, so an unpinned remote row is usable.
+    job = make(location="Remote", is_remote=True, source="weworkremotely",
+               description="Customer support role, fully remote.")
+    info = classify(job)
+    assert lane_for(info, criteria_mod.load()) == ("global_remote", None)
+
+
+def test_bare_remote_from_aggregator_stays_unverifiable():
+    job = make(location="Remote", is_remote=True, source="jobspy",
+               description="Customer support role, fully remote.")
+    info = classify(job)
+    assert lane_for(info, criteria_mod.load())[1] == "geo:unverifiable_remote"
+
+
+def test_country_pinned_remote_from_trusted_board_still_rejected():
+    # Trust must not override an explicit country pin (e.g. "Remote, US").
+    job = make(location="Remote, US", is_remote=True, source="remotive")
+    info = classify(job)
+    assert lane_for(info, criteria_mod.load())[1] == "geo:country_pinned"

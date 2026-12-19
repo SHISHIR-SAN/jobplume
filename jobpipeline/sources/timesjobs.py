@@ -9,12 +9,12 @@ The site calls it from the browser with an ``Origin``/``Referer``, so those
 headers are sent too. ``keyword`` (singular) is the real search field;
 ``keywords`` is ignored and returns the unfiltered firehose.
 
-``location`` accepts a country ("India") or a city ("Dubai", "Abu Dhabi",
-"Sharjah"), which makes TimesJobs a useful India *and* Gulf lane. Listings are
-India-centric, so the connector asks India for most of its budget and the Gulf
-for the remainder. The list payload has no full description, so the scoring
-blob is synthesised from function/skills/experience; posting date and salary
-are real (salary is an annual CTC, often omitted as -1).
+``location`` also accepts cities like "Dubai", but the connector targets India
+only (Gulf removed by operator choice). This source is disabled by default:
+the keyword filter appears to be ignored and the listings are low-signal. The
+list payload has no full description, so the scoring blob is synthesised from
+function/skills/experience; posting date and salary are real (salary is an
+annual CTC, often omitted as -1).
 """
 from __future__ import annotations
 
@@ -31,8 +31,6 @@ from jobpipeline.sources.jooble import SEARCH_PHRASES
 API = "https://tjapi.timesjobs.com/search/api/v1/search/jobs/list"
 RESULTS_PER_QUERY = 30
 SLEEP_BETWEEN = 0.25
-GULF_LOCATIONS = ("Dubai", "Abu Dhabi", "Sharjah")
-INDIA_SHARE = 0.75
 
 HEADERS = {
     "User-Agent": ("Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 "
@@ -81,14 +79,9 @@ def _ordered_terms(criteria, limit: int) -> list[str]:
 
 
 def _query_plan(criteria, budget: int) -> list[tuple[str, str, str]]:
-    """(term, location, country_code) targets, India-reserved then Gulf."""
-    india_n = max(1, int(budget * INDIA_SHARE)) if budget else 0
-    gulf_n = max(0, budget - india_n)
-    plan = [(term, "India", "IN")
-            for term in _ordered_terms(criteria, india_n)]
-    plan += [(term, GULF_LOCATIONS[i % len(GULF_LOCATIONS)], "AE")
-             for i, term in enumerate(_ordered_terms(criteria, gulf_n))]
-    return plan[:budget]
+    """(term, location, country_code) targets. India only (Gulf removed)."""
+    return [(term, "India", "IN")
+            for term in _ordered_terms(criteria, budget)]
 
 
 def _salary(raw: dict) -> Salary | None:

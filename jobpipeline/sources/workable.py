@@ -2,13 +2,13 @@
 
 `jobs.workable.com` exposes a public search endpoint that indexes every Workable
 customer, and — unlike the per-company widget API — it filters by location and
-returns real India / Gulf postings:
+returns real India postings:
 
     GET https://jobs.workable.com/api/v1/jobs
         ?query=data+annotator&location=India&limit=20&pageToken=...
 
-This is the first free source that reliably produces Lane B (India + MENA)
-volume, so it is budgeted by query and paged by continuation token.
+This is the first free source that reliably produces Lane B (India) volume, so
+it is budgeted by query and paged by continuation token.
 """
 from __future__ import annotations
 
@@ -24,14 +24,12 @@ from jobpipeline.sources.jooble import SEARCH_PHRASES
 
 BASE = "https://jobs.workable.com/api/v1/jobs"
 
-# The operator can work from India or relocate to the Gulf. Rotating these
-# avoids spending the whole budget on one country.
-LOCATIONS = ["India", "United Arab Emirates", "Saudi Arabia", "Qatar",
-             "Kuwait", "Bahrain", "Oman"]
+# The operator can work from India and wants worldwide-remote roles.
+# Gulf was intentionally removed from targeting.
+LOCATIONS = ["India"]
 
 # Currency to assume when a posting has no explicit range.
-CURRENCY_BY_COUNTRY = {"IN": "INR", "AE": "AED", "SA": "SAR", "QA": "QAR",
-                       "KW": "KWD", "BH": "BHD", "OM": "OMR"}
+CURRENCY_BY_COUNTRY = {"IN": "INR"}
 
 PAGE_SIZE = 20
 MAX_PAGES = 3
@@ -60,9 +58,9 @@ def _queries(criteria, budget: int) -> list[tuple[str, str | None]]:
     """Function-complete, country-rotating query matrix.
 
     Every primary function is queried before any function is repeated, so a
-    40-query run covers all 14 primary functions across ~2-3 countries instead
-    of spending 21 queries on "data annotator". The starting country rotates by
-    day, so the Gulf is reached on some runs and India on all of them.
+    40-query run covers every primary function at least twice instead of
+    spending all queries on "data annotator". All queries target India (Gulf
+    removed by operator choice); worldwide-remote comes from lane_a sources.
     """
     day = date.today().toordinal()
     start = day % len(LOCATIONS)

@@ -37,7 +37,7 @@ def _locations() -> list[str]:
     """Comma-separated locations, overridable for the local residential run.
 
     CI cannot get past Naukri/Bayt anti-bot, but on the operator's own IP the
-    same connector works. `scripts/local_scan.sh` sets this to India + the Gulf.
+    same connector works. `scripts/local_scan.sh` sets this to India.
     """
     raw = os.environ.get("JSP_JOPSPY_LOCATIONS")
     if raw is None:

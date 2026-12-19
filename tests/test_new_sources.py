@@ -21,11 +21,9 @@ def test_workable_queries_cover_every_primary_function():
     for fn in crit.primary_functions:
         expected = _term(fn, date.today().toordinal())
         assert expected in phrases, f"{fn} missing from query matrix"
-    # Both India and at least one Gulf location appear in a 40-query run.
+    # India only (Gulf removed).
     locs = {loc for _, loc in queries}
-    assert "India" in locs
-    assert locs & {"United Arab Emirates", "Saudi Arabia", "Qatar", "Kuwait",
-                   "Bahrain", "Oman"}
+    assert locs == {"India"}
 
 
 def test_workable_maps_location_country_and_remote():
@@ -191,7 +189,7 @@ def test_timesjobs_mapping_and_salary():
     assert one is not None and one.min == 600000 and one.max is None
 
 
-def test_timesjobs_remote_and_gulf_country():
+def test_timesjobs_remote_and_country_mapping():
     from jobpipeline.sources.timesjobs import TimesJobsSource
 
     remote = TimesJobsSource()._to_job({
@@ -201,26 +199,24 @@ def test_timesjobs_remote_and_gulf_country():
     }, country_code="IN")
     assert remote is not None and remote.is_remote is True
 
-    gulf = TimesJobsSource()._to_job({
+    onsite = TimesJobsSource()._to_job({
         "jobId": "2", "title": "Operations Executive",
-        "company": "Y", "location": "Dubai", "jobType": "On-site",
+        "company": "Y", "location": "Bengaluru", "jobType": "On-site",
         "jobDetailUrl": "https://x/2",
-    }, country_code="AE")
-    assert gulf is not None
-    assert gulf.country_code == "AE" and gulf.is_remote is False
+    }, country_code="IN")
+    assert onsite is not None
+    assert onsite.country_code == "IN" and onsite.is_remote is False
 
 
-def test_timesjobs_query_plan_covers_primary_and_gulf():
-    from jobpipeline.sources.timesjobs import _query_plan
+def test_timesjobs_query_plan_india_only():
+    from jobpipeline.sources.timesjobs import _query_plan, _term
 
     crit = criteria_mod.load()
     plan = _query_plan(crit, 40)
     assert len(plan) == 40
-    locations = {loc for _, loc, _ in plan}
-    assert "India" in locations
-    assert locations & {"Dubai", "Abu Dhabi", "Sharjah"}
+    assert {loc for _, loc, _ in plan} == {"India"}
+    assert {cc for _, _, cc in plan} == {"IN"}
     # Every primary function is searched before aspirational terms.
     phrases = {term for term, _, _ in plan}
     for fn in crit.primary_functions[:10]:
-        from jobpipeline.sources.timesjobs import _term
         assert _term(fn, date.today().toordinal()) in phrases

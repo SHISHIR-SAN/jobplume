@@ -195,6 +195,7 @@ class GeoInfo:
     is_remote: bool = False
     is_hybrid: bool = False
     raw: str = ""
+    source: str = ""          # connector name, for remote-only-board trust
 
 
 def _norm(text: str) -> str:
@@ -255,6 +256,7 @@ def _country_from_restriction(desc: str) -> str | None:
 
 def classify(job) -> GeoInfo:
     """Classify a Job's geography from location, flags and description."""
+    source = str(getattr(job, "source", "") or "").lower()
     loc = _norm(job.location or "")
     title = _norm(job.title or "")
     desc = _norm((job.description or "")[:2500])
@@ -286,15 +288,15 @@ def classify(job) -> GeoInfo:
     loc_worldwide = any(t in loc for t in WORLDWIDE_TERMS)
     desc_worldwide = any(t in desc for t in WORLDWIDE_STRONG)
     if (loc_worldwide or desc_worldwide) and not country:
-        return GeoInfo("worldwide", None, region, True, is_hybrid, loc)
+        return GeoInfo("worldwide", None, region, True, is_hybrid, loc, source)
 
     if country:
-        return GeoInfo("country", country, region, is_remote, is_hybrid, loc)
+        return GeoInfo("country", country, region, is_remote, is_hybrid, loc, source)
     if region:
-        return GeoInfo("region", None, region, is_remote, is_hybrid, loc)
+        return GeoInfo("region", None, region, is_remote, is_hybrid, loc, source)
     if is_remote:
-        return GeoInfo("unknown", None, None, True, is_hybrid, loc)
-    return GeoInfo("unknown", None, None, False, is_hybrid, loc)
+        return GeoInfo("unknown", None, None, True, is_hybrid, loc, source)
+    return GeoInfo("unknown", None, None, False, is_hybrid, loc, source)
 
 
 def lane_for(info: GeoInfo, criteria, parsed=None) -> tuple[str | None, str | None]:
@@ -302,11 +304,11 @@ def lane_for(info: GeoInfo, criteria, parsed=None) -> tuple[str | None, str | No
 
     The operator is in India and only wants roles they can actually take:
       * Lane A — worldwide remote (explicitly global / work-from-anywhere)
-      * Lane B — India (remote / hybrid / onsite) and the Gulf (AE/SA/QA/KW/BH/OM)
+      * Lane B — India (remote / hybrid / onsite)
 
-    A role pinned to the US, UK, EU, Canada, Australia, etc. is *not* applicable
-    unless the posting explicitly says worldwide. This is decided from the
-    location/connector country, not from a list of city names in the JD, so
+    A role pinned to the US, UK, EU, Canada, Australia, Gulf, etc. is *not*
+    applicable unless the posting explicitly says worldwide. This is decided from
+    the location/connector country, not from a list of city names in the JD, so
     "Remote, US", "Dallas", "New York, NY" and "US only" all collapse to the same
     `geo:country_pinned` rejection. No per-city keyword whack-a-mole.
     """
@@ -316,7 +318,7 @@ def lane_for(info: GeoInfo, criteria, parsed=None) -> tuple[str | None, str | No
 
     lane_b_countries = {str(c).upper() for c in (lane_b.get("countries") or ["IN"])}
 
-    # Lane B: India + the Gulf (or any other configured country).
+    # Lane B: configured market (India only by default; Gulf removed).
     if info.country:
         if info.country in lane_b_countries:
             if not lane_b.get("enabled", True):
@@ -355,9 +357,17 @@ def lane_for(info: GeoInfo, criteria, parsed=None) -> tuple[str | None, str | No
         return None, "geo:region_pinned"
 
     # Bare "Remote" with no country and no worldwide phrase is usually a
-    # country-pinned US role in disguise. Reject unless explicitly enabled.
+    # country-pinned US role in disguise. For remote-only job boards (where
+    # postings are remote by definition and country pins are already extracted),
+    # accept the remaining unpinned remote roles as global-remote instead of
+    # dropping them as unverifiable.
     if info.is_remote and lane_a.get("allow_unknown_remote", False):
         return "global_remote", None
     if info.is_remote:
+        trusted_remote_sources = {
+            "remotive", "himalayas", "jobicy", "remoteok", "weworkremotely",
+        }
+        if info.source in trusted_remote_sources:
+            return "global_remote", None
         return None, "geo:unverifiable_remote"
     return None, "geo:not_remote"

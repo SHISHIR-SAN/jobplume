@@ -27,7 +27,7 @@ DEFAULTS: dict[str, Any] = {
         "lane_a": {"enabled": True, "require_worldwide": True,
                    "allow_region_remote": True, "allow_unknown_remote": False},
         "lane_b": {"enabled": True,
-                   "countries": ["IN", "AE", "SA", "QA", "KW", "BH", "OM"],
+                   "countries": ["IN"],
                    "allow_onsite": True, "allow_hybrid": True,
                    # Deprecated: onsite roles no longer need a WFH signal.
                    "require_wfh_signal": False,

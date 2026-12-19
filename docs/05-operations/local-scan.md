@@ -34,7 +34,7 @@ The script sets:
 | Variable | Default |
 |---|---|
 | `JSP_JOPSPY_SITES` | `naukri,bayt,linkedin,indeed,google` |
-| `JSP_JOPSPY_LOCATIONS` | `India,Dubai,United Arab Emirates,Saudi Arabia,Qatar,Kuwait,Bahrain,Oman,Abu Dhabi` |
+| `JSP_JOPSPY_LOCATIONS` | `India` (Gulf removed by operator choice; worldwide-remote comes from lane_a sources) |
 | `JSP_JOPSPY_REMOTE_ONLY` | `0` (includes onsite/hybrid India jobs) |
 | `JSP_JOPSPY_RESULTS` | `25` per query |
 | `JSP_JOPSPY_MAX_QUERIES` | `24` per run |
@@ -42,12 +42,12 @@ The script sets:
 Add open APIs to the same run if you want:
 
 ```bash
-JSP_LOCAL_SOURCES=jobspy,workable,bamboohr,weworkremotely,foundit,timesjobs ./scripts/local_scan.sh
+JSP_LOCAL_SOURCES=jobspy,workable,bamboohr,weworkremotely,foundit ./scripts/local_scan.sh
 ```
 
 ## What to expect
 
-- Naukri/Bayt return India/Gulf results from a home IP; LinkedIn may still
+- Naukri/Bayt return India results from a home IP; LinkedIn may still
   rate-limit if queried too hard (lower `JSP_JOPSPY_MAX_QUERIES`).
 - Results are deduped against Turso, so a local run does not duplicate the
   hosted scan.
