@@ -55,6 +55,19 @@ const STATE_LABELS = {
   APPLIED: 'Applied', SKIPPED: 'Skipped', REJECTED: 'Rejected',
 };
 
+// Free-form country input: names or ISO codes. Anything typed is accepted —
+// live search passes unknown values through as a location text match.
+const COUNTRY_OPTIONS = [
+  'India', 'Worldwide', 'United States', 'United Kingdom', 'Canada',
+  'Australia', 'Germany', 'France', 'Netherlands', 'Spain', 'Ireland',
+  'Poland', 'Portugal', 'Italy', 'Singapore', 'Japan', 'South Korea',
+  'China', 'Philippines', 'Indonesia', 'Malaysia', 'Vietnam', 'Pakistan',
+  'Bangladesh', 'Sri Lanka', 'Nepal', 'United Arab Emirates', 'Saudi Arabia',
+  'Qatar', 'South Africa', 'Nigeria', 'Kenya', 'Brazil', 'Mexico',
+  'Argentina', 'Switzerland', 'Sweden', 'Norway', 'Denmark', 'Finland',
+  'Belgium', 'Austria', 'Israel', 'Turkey', 'Egypt', 'Colombia', 'Chile',
+];
+
 const state = {
   tab: 'today',
   live: false,
@@ -70,6 +83,16 @@ const state = {
   filters: { state: 'QUEUED', tier: '', function: '', source: '', q: '', sort: 'score' },
   page: { limit: 50, offset: 0 },
   criteriaDirty: false,
+  explore: {
+    mode: 'library',
+    jobs: [],
+    total: 0,
+    facets: null,
+    filters: {},
+    errors: [],
+    tracked: new Set(),
+    page: { limit: 50, offset: 0 },
+  },
 };
 
 /* ---------------------------------------------------------------- helpers */
@@ -246,7 +269,7 @@ function renderChrome() {
 
 /* ------------------------------------------------------------------- tabs */
 function setTab(tab) {
-  if (!['today', 'jobs', 'criteria', 'runs'].includes(tab)) tab = 'today';
+  if (!['today', 'jobs', 'explore', 'criteria', 'runs'].includes(tab)) tab = 'today';
   state.tab = tab;
   $$('.tab').forEach((button) => {
     const active = button.dataset.tab === tab;
@@ -258,6 +281,7 @@ function setTab(tab) {
 
   if (tab === 'today') loadToday();
   if (tab === 'jobs') loadJobs();
+  if (tab === 'explore') loadExplore();
   if (tab === 'criteria') renderCriteria();
   if (tab === 'runs') loadRuns();
 }
@@ -445,6 +469,325 @@ function renderJobsTable() {
       <button class="btn" data-page="next" ${hasNext ? '' : 'disabled'}>Next →</button>
     </div>
   `;
+}
+
+/* ---------------------------------------------------------------- explore */
+function splitList(value) {
+  return String(value || '').split(',').map((s) => s.trim()).filter(Boolean);
+}
+
+function scopeLabel(row) {
+  const scope = String(row.remote_scope || '').toLowerCase();
+  if (scope === 'worldwide') return '🌍 worldwide';
+  if (row.is_remote) return '🏠 remote';
+  return row.country_code ? `📍 ${String(row.country_code).toUpperCase()}` : '📍 onsite';
+}
+
+function readExploreFilters() {
+  const data = new FormData($('#explore-filters'));
+  const functions = $$('input[name="explore_fn"]:checked', $('#explore-function-checks'))
+    .map((input) => input.value);
+  return {
+    q: String(data.get('q') || '').trim(),
+    country: String(data.get('country') || '').trim(),
+    location: String(data.get('location') || '').trim(),
+    remote: String(data.get('remote') || ''),
+    domain: String(data.get('domain') || ''),
+    source: String(data.get('source') || ''),
+    sort: String(data.get('sort') || 'recent'),
+    scope: String(data.get('scope') || 'all'),
+    functions,
+  };
+}
+
+function exploreQuery(filters) {
+  const query = new URLSearchParams();
+  if (filters.q) query.set('q', filters.q);
+  if (filters.country) query.set('country', filters.country);
+  if (filters.location) query.set('location', filters.location);
+  if (filters.remote) query.set('remote', filters.remote);
+  if (filters.domain) query.set('domain', filters.domain);
+  if (filters.source) query.set('source', filters.source);
+  if (filters.functions.length) query.set('function', filters.functions.join(','));
+  query.set('sort', filters.sort);
+  query.set('scope', filters.scope);
+  query.set('limit', String(state.explore.page.limit));
+  query.set('offset', String(state.explore.page.offset));
+  return query;
+}
+
+async function loadExplore() {
+  const body = $('#explore-body');
+  const filters = readExploreFilters();
+  state.explore.filters = filters;
+  body.innerHTML = `<tr><td colspan="8">${skeleton(1, 'row')}</td></tr>`;
+  const live = state.explore.mode === 'live';
+  $('#explore-sub').textContent = live
+    ? 'Fresh results from keyless public boards. Saving a row does not score it against your primary profile.'
+    : 'Every discovered role — including ones your primary criteria rejected. Nothing here changes Telegram.';
+
+  try {
+    if (live) {
+      if (!state.live) {
+        toast('Live search needs the deployed API', 'error');
+        state.explore.jobs = [];
+        state.explore.total = 0;
+      } else {
+        const data = await api('/api/live', {
+          method: 'POST',
+          body: JSON.stringify({
+            q: filters.q,
+            function: filters.functions,
+            country: splitList(filters.country),
+            location: filters.location,
+            remote: filters.remote,
+            sources: filters.source ? [filters.source] : [],
+            limit: 60,
+          }),
+        });
+        // Live adapters use camelCase; normalise to the same shape as the
+        // stored-library rows so the renderer/export stay source-agnostic.
+        state.explore.jobs = (data.jobs || []).map((job) => ({
+          ...job,
+          posted_at: job.posted_at || job.postedAt || null,
+          salary_min: job.salary_min ?? job.salaryMin ?? null,
+          salary_max: job.salary_max ?? job.salaryMax ?? null,
+          salary_currency: job.salary_currency || job.salaryCurrency || null,
+          salary_period: job.salary_period || job.salaryPeriod || null,
+          country_code: job.country_code ?? job.countryCode ?? null,
+        }));
+        state.explore.total = state.explore.jobs.length;
+        state.explore.errors = data.meta?.errors || [];
+        state.explore.jobs.forEach((j) => {
+          if (j.tracked) state.explore.tracked.add(j.dedup_key);
+        });
+      }
+    } else if (state.live) {
+      const data = await api(`/api/explore?${exploreQuery(filters)}`);
+      state.explore.jobs = data.jobs || [];
+      state.explore.total = data.total || 0;
+      state.explore.facets = data.facets || null;
+    } else {
+      const rows = filterDemoExplore(filters);
+      state.explore.total = rows.length;
+      state.explore.jobs = rows.slice(state.explore.page.offset,
+        state.explore.page.offset + state.explore.page.limit);
+      state.explore.facets = demoFacets();
+    }
+    renderExploreTable();
+  } catch (error) {
+    body.innerHTML = `<tr><td colspan="8" class="empty-cell">${esc(error.message)}</td></tr>`;
+  }
+}
+
+function filterDemoExplore(filters) {
+  let rows = (state.allDemoJobs || []).slice();
+  if (filters.q) {
+    const needle = filters.q.toLowerCase();
+    rows = rows.filter((j) => `${j.title} ${j.company} ${j.location || ''}`.toLowerCase().includes(needle));
+  }
+  for (const token of splitList(filters.country)) {
+    const key = token.toLowerCase();
+    if (key === 'worldwide' || key === 'world' || key === 'ww') {
+      rows = rows.filter((j) => j.is_remote && !(j.country_code || ''));
+    } else {
+      rows = rows.filter((j) => String(j.country_code || '').toUpperCase() === token.toUpperCase()
+        || String(j.location || '').toLowerCase().includes(key));
+    }
+  }
+  if (filters.location) {
+    const needle = filters.location.toLowerCase();
+    rows = rows.filter((j) => String(j.location || '').toLowerCase().includes(needle));
+  }
+  if (filters.remote === 'worldwide') {
+    rows = rows.filter((j) => j.is_remote && !(j.country_code || ''));
+  } else if (filters.remote === 'remote') {
+    rows = rows.filter((j) => j.is_remote);
+  } else if (filters.remote === 'onsite') {
+    rows = rows.filter((j) => !j.is_remote);
+  }
+  if (filters.domain) rows = rows.filter((j) => j.domain === filters.domain);
+  if (filters.source) rows = rows.filter((j) => j.source === filters.source);
+  if (filters.functions.length) rows = rows.filter((j) => filters.functions.includes(j.function));
+  if (filters.scope === 'tracked') rows = rows.filter((j) => j.state !== 'REJECTED');
+
+  const sorters = {
+    recent: (a, b) => String(b.posted_at || '').localeCompare(String(a.posted_at || '')),
+    score: (a, b) => num(b.score) - num(a.score),
+    company: (a, b) => String(a.company).localeCompare(String(b.company)),
+    pay: (a, b) => num(b.salary_max) - num(a.salary_max),
+  };
+  return rows.sort(sorters[filters.sort] || sorters.recent);
+}
+
+function demoFacets() {
+  const rows = state.allDemoJobs || [];
+  const tally = (key) => {
+    const counts = new Map();
+    rows.forEach((j) => {
+      const value = j[key];
+      if (value) counts.set(value, (counts.get(value) || 0) + 1);
+    });
+    return Array.from(counts, ([name, count]) => ({ name, count }))
+      .sort((a, b) => b.count - a.count).slice(0, 20);
+  };
+  return {
+    countries: [{ name: 'worldwide', count: rows.filter((j) => j.is_remote && !j.country_code).length },
+      ...tally('country_code')],
+    functions: tally('function'),
+    domains: tally('domain'),
+    sources: tally('source'),
+  };
+}
+
+function renderExploreTable() {
+  const body = $('#explore-body');
+  const rows = state.explore.jobs || [];
+  const live = state.explore.mode === 'live';
+
+  if (!rows.length) {
+    body.innerHTML = '<tr><td colspan="8" class="empty-cell">No jobs match these filters.</td></tr>';
+  } else {
+    body.innerHTML = rows.map((row, index) => {
+      const url = esc(row.apply_url || row.url || '');
+      let fit = '<span class="muted">—</span>';
+      if (live) {
+        if (row.function) fit = `<span class="chip">${esc(row.function)}</span>`;
+      } else if (row.tier) {
+        fit = `${tierBadge(row.tier)} <b>${Math.round(num(row.score))}</b>`;
+      } else if (row.reject_reason) {
+        fit = `<span class="chip chip-miss" title="${esc(row.reject_stage || '')}">${esc(row.reject_reason)}</span>`;
+      } else if (row.state) {
+        fit = `<span class="chip">${esc(STATE_LABELS[row.state] || row.state)}</span>`;
+      }
+      const tracked = state.explore.tracked.has(row.dedup_key);
+      return `
+        <tr>
+          <td>
+            <a class="role" href="${url}" target="_blank" rel="noopener">${esc(row.title)}</a>
+            <div class="muted small">${esc(row.company)}</div>
+          </td>
+          <td class="small">${esc(row.location || '—')}</td>
+          <td class="small">${scopeLabel(row)}</td>
+          <td class="small">${salary(row)}</td>
+          <td class="small">${esc(row.source || '—')}</td>
+          <td class="small">${age(row.posted_at)}</td>
+          <td class="small">${fit}</td>
+          <td class="actions">
+            <a class="icon-btn" href="${url}" target="_blank" rel="noopener" title="Open posting">↗</a>
+            ${live ? (tracked
+              ? '<span class="chip chip-good" title="Already in your library">saved</span>'
+              : `<button class="icon-btn" data-track="${index}" title="Save to library">＋</button>`) : ''}
+          </td>
+        </tr>`;
+    }).join('');
+  }
+
+  if (live) {
+    const errors = state.explore.errors || [];
+    $('#explore-pager').innerHTML = `
+      <span class="sub">${state.explore.total} fresh result${state.explore.total === 1 ? '' : 's'}</span>
+      ${errors.length ? `<span class="warn-text small">${errors.map((e) => esc(`${e.source}: ${e.detail}`)).join(' · ')}</span>` : ''}`;
+    $('#explore-facets').innerHTML = '';
+    return;
+  }
+
+  const start = state.explore.total ? state.explore.page.offset + 1 : 0;
+  const end = Math.min(state.explore.page.offset + rows.length, state.explore.total);
+  const hasPrev = state.explore.page.offset > 0;
+  const hasNext = state.explore.page.offset + state.explore.page.limit < state.explore.total;
+  $('#explore-pager').innerHTML = `
+    <span class="sub">${start}–${end} of ${state.explore.total}</span>
+    <div class="head-actions">
+      <button class="btn" data-explore-page="prev" ${hasPrev ? '' : 'disabled'}>← Prev</button>
+      <button class="btn" data-explore-page="next" ${hasNext ? '' : 'disabled'}>Next →</button>
+    </div>`;
+  renderExploreFacets();
+}
+
+function renderExploreFacets() {
+  const facets = state.explore.facets;
+  if (!facets) return;
+  const groups = [
+    ['country', 'Countries', facets.countries],
+    ['function', 'Functions', facets.functions],
+    ['domain', 'Domains', facets.domains],
+    ['source', 'Sources', facets.sources],
+  ];
+  $('#explore-facets').innerHTML = groups.map(([key, label, items]) => `
+    <div class="facet-group">
+      <b>${esc(label)}</b>
+      <div class="facet-row">
+        ${(items || []).slice(0, 14).map((item) => `
+          <button class="facet" data-facet="${key}" data-value="${esc(item.name)}"
+                  title="Add to filters">${esc(item.name)} <span>${esc(item.count)}</span></button>
+        `).join('') || '<span class="muted small">none</span>'}
+      </div>
+    </div>`).join('');
+}
+
+function applyFacet(key, value) {
+  const form = $('#explore-filters');
+  if (key === 'function') {
+    const input = $(`input[name="explore_fn"][value="${CSS.escape(value)}"]`, $('#explore-function-checks'));
+    if (input) input.checked = true;
+  } else if (key === 'country') {
+    const input = form.elements.country;
+    const current = splitList(input.value);
+    if (!current.some((v) => v.toLowerCase() === value.toLowerCase())) current.push(value);
+    input.value = current.join(', ');
+  } else {
+    const select = form.elements[key];
+    if (select) select.value = value;
+  }
+  state.explore.page.offset = 0;
+  loadExplore();
+}
+
+async function trackExplore(index, button) {
+  if (!state.live) return toast('Live search needs the deployed API', 'error');
+  const job = state.explore.jobs[index];
+  if (!job || state.explore.tracked.has(job.dedup_key)) return;
+  button.disabled = true;
+  try {
+    const result = await api('/api/track', {
+      method: 'POST',
+      body: JSON.stringify({
+        jobs: [{
+          title: job.title, company: job.company, url: job.url, source: job.source,
+          location: job.location, country_code: job.country_code,
+          is_remote: job.is_remote, remote_scope: job.remote_scope,
+          description: job.description, posted_at: job.posted_at,
+          function: job.function,
+        }],
+      }),
+    });
+    state.explore.tracked.add(job.dedup_key);
+    toast(result.saved ? 'Saved to your library' : 'Already in your library');
+    renderExploreTable();
+  } catch (error) {
+    button.disabled = false;
+    toast(error.message, 'error');
+  }
+}
+
+function setExploreMode(mode) {
+  if (!['library', 'live'].includes(mode)) return;
+  state.explore.mode = mode;
+  state.explore.page.offset = 0;
+  $$('.seg').forEach((button) => button.classList.toggle('is-active', button.dataset.mode === mode));
+  loadExplore();
+}
+
+function exportExploreCsv() {
+  if (!state.explore.jobs.length) return toast('Nothing to export', 'error');
+  const cols = ['title', 'company', 'location', 'remote_scope', 'country_code',
+    'salary_min', 'salary_max', 'salary_currency', 'salary_period', 'source',
+    'posted_at', 'tier', 'score', 'function', 'url'];
+  const cell = (value) => `"${String(value ?? '').replace(/"/g, '""')}"`;
+  const csv = [cols.join(','), ...state.explore.jobs.map((row) =>
+    cols.map((c) => cell(row[c])).join(','))].join('\n');
+  download(`jobplume-explore-${new Date().toISOString().slice(0, 10)}.csv`, csv, 'text/csv');
 }
 
 /* --------------------------------------------------------------- criteria */
@@ -846,18 +1189,51 @@ async function importCriteria(file) {
   }
 }
 
+function configuredFunctions() {
+  const fns = state.criteria?.document?.functions || [];
+  if (Array.isArray(fns)) return fns;
+  return [...new Set([...(fns.primary || []), ...(fns.aspirational || [])])];
+}
+
 function populateFilters() {
+  const known = new Map(KNOWN_FUNCTIONS());
+  const optionsFor = (keys) => keys.map((fn) =>
+    `<option value="${esc(fn)}">${esc(known.get(fn) || fn.replace(/_/g, ' '))}</option>`).join('');
+
   const fnSelect = $('#jobs-filters select[name="function"]');
-  const sourceSelect = $('#jobs-filters select[name="source"]');
-  const functions = state.criteria?.document?.functions || [];
-  const known = new Map(KNOWN_FUNCTIONS);
-  fnSelect.innerHTML = '<option value="">Any</option>' + functions
-    .map((fn) => `<option value="${esc(fn)}">${esc(known.get(fn) || fn.replace(/_/g, ' '))}</option>`)
-    .join('');
+  fnSelect.innerHTML = '<option value="">Any</option>' + optionsFor(configuredFunctions());
+
   const sources = new Set((state.stats?.by_source || []).map((s) => s.source));
   (state.jobs || []).forEach((j) => { if (j.source) sources.add(j.source); });
-  sourceSelect.innerHTML = '<option value="">Any</option>' + Array.from(sources).sort()
-    .map((source) => `<option value="${esc(source)}">${esc(source)}</option>`).join('');
+  (state.allDemoJobs || []).forEach((j) => { if (j.source) sources.add(j.source); });
+  const sourceOptions = Array.from(sources).sort().map((s) =>
+    `<option value="${esc(s)}">${esc(s)}</option>`).join('');
+  $('#jobs-filters select[name="source"]').innerHTML = '<option value="">Any</option>' + sourceOptions;
+  $('#explore-filters select[name="source"]').innerHTML = '<option value="">Any</option>' + sourceOptions;
+
+  const domains = new Set(Object.keys(state.criteria?.document?.domains || {}));
+  (state.allDemoJobs || []).forEach((j) => { if (j.domain) domains.add(j.domain); });
+  $('#explore-filters select[name="domain"]').innerHTML = '<option value="">Any</option>' +
+    Array.from(domains).sort().map((d) =>
+      `<option value="${esc(d)}">${esc(d.replace(/_/g, ' '))}</option>`).join('');
+
+  const checks = $('#explore-function-checks');
+  checks.innerHTML = `
+    <div class="function-group">
+      <b>Primary — from your resume</b>
+      <div class="check-grid">${KNOWN_FUNCTIONS_PRIMARY.map(([key, label]) => `
+        <label class="check"><input type="checkbox" name="explore_fn" value="${esc(key)}" />
+        <span>${esc(label)}</span></label>`).join('')}</div>
+    </div>
+    <div class="function-group">
+      <b>Aspirational — learning interests</b>
+      <div class="check-grid">${KNOWN_FUNCTIONS_ASPIRATIONAL.map(([key, label]) => `
+        <label class="check"><input type="checkbox" name="explore_fn" value="${esc(key)}" />
+        <span>${esc(label)}</span></label>`).join('')}</div>
+    </div>`;
+
+  $('#country-options').innerHTML = COUNTRY_OPTIONS.map((c) =>
+    `<option value="${esc(c)}"></option>`).join('');
 }
 
 /* ------------------------------------------------------------------ bind */
@@ -881,6 +1257,23 @@ function bind() {
         : Math.max(0, state.page.offset - state.page.limit);
       return loadJobs();
     }
+
+    const mode = event.target.closest('[data-mode]');
+    if (mode) return setExploreMode(mode.dataset.mode);
+
+    const track = event.target.closest('[data-track]');
+    if (track) return trackExplore(num(track.dataset.track), track);
+
+    const explorePage = event.target.closest('[data-explore-page]');
+    if (explorePage) {
+      state.explore.page.offset = explorePage.dataset.explorePage === 'next'
+        ? state.explore.page.offset + state.explore.page.limit
+        : Math.max(0, state.explore.page.offset - state.explore.page.limit);
+      return loadExplore();
+    }
+
+    const facet = event.target.closest('[data-facet]');
+    if (facet) return applyFacet(facet.dataset.facet, facet.dataset.value);
   });
 
   $('#scan-btn').addEventListener('click', scanNow);
@@ -896,6 +1289,24 @@ function bind() {
     clearTimeout(searchTimer);
     searchTimer = setTimeout(() => { state.page.offset = 0; loadJobs(); }, 250);
   });
+
+  $('#explore-filters').addEventListener('submit', (event) => {
+    event.preventDefault();
+    state.explore.page.offset = 0;
+    loadExplore();
+  });
+  $('#explore-filters').addEventListener('change', () => {
+    state.explore.page.offset = 0;
+    loadExplore();
+  });
+  let exploreTimer = null;
+  ['q', 'country', 'location'].forEach((name) => {
+    $(`#explore-filters [name="${name}"]`)?.addEventListener('input', () => {
+      clearTimeout(exploreTimer);
+      exploreTimer = setTimeout(() => { state.explore.page.offset = 0; loadExplore(); }, 300);
+    });
+  });
+  $('#explore-export').addEventListener('click', exportExploreCsv);
 
   $('#criteria-save').addEventListener('click', saveCriteria);
   $('#criteria-export').addEventListener('click', exportCriteria);
@@ -921,4 +1332,3 @@ boot().then(populateFilters).catch((error) => {
   console.error(error);
   toast(error.message, 'error');
 });
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          

@@ -18,6 +18,10 @@ SOURCES ─► NORMALIZE ─► DEDUPE ─► GATES ─► SCORE ─► TIER ─
   negative/scam → score. Two lanes: remote-worldwide (primary) and India
   onsite/hybrid with a strong work-from-home signal.
 - **Output** — Tier A/B digest to Telegram, full CSV, and a hosted dashboard.
+  The dashboard's **Explore** tab searches all discovered jobs (including
+  rejected ones) and runs on-demand searches on keyless public boards; saving a
+  result never queues it for Telegram. See
+  [`docs/03-design/explore.md`](docs/03-design/explore.md).
 - **Runtime** — GitHub Actions (cron + manual dispatch) → Turso (libSQL) →
   Cloudflare Pages + Access. No VM.
 
@@ -51,6 +55,8 @@ python -m pytest -q tests/test_geo_lanes.py tests/test_taxonomy.py tests/test_pa
   tests/test_gates.py tests/test_dedupe.py tests/test_pipeline_smoke.py \
   tests/test_sources.py tests/test_deliver_local.py tests/test_dashboard.py \
   tests/test_turso_sync.py
+
+cd site && node --test test/*.test.mjs && npm run build
 ```
 
 ## Privacy

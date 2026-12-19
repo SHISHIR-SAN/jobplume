@@ -286,6 +286,32 @@ a.icon-btn:hover { color: var(--accent); }
 
 .pager { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-top: 0.8rem; flex-wrap: wrap; }
 
+/* ---------------------------------------------------------------- explore */
+.segmented { display: inline-flex; padding: 2px; border: 1px solid var(--border); border-radius: 9px; background: var(--surface); }
+.seg {
+  border: 0; background: transparent; color: var(--muted); font: inherit;
+  font-size: 0.8rem; padding: 0.33rem 0.7rem; border-radius: 7px; cursor: pointer;
+}
+.seg:hover { color: var(--text); }
+.seg.is-active { background: var(--surface-2); color: var(--text); box-shadow: inset 0 0 0 1px var(--border); }
+
+.explore-filters .btn { align-self: flex-end; }
+.explore-functions { margin-bottom: 0.8rem; }
+.explore-functions summary { cursor: pointer; font-weight: 600; font-size: 0.88rem; }
+.function-group { margin-top: 0.8rem; }
+.function-group > b { display: block; margin-bottom: 0.4rem; font-size: 0.78rem; color: var(--muted); }
+
+.facets { display: flex; flex-direction: column; gap: 0.5rem; margin: 0.2rem 0 0.8rem; }
+.facet-group { display: flex; align-items: baseline; gap: 0.6rem; flex-wrap: wrap; }
+.facet-group > b { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); min-width: 5.2rem; }
+.facet-row { display: flex; gap: 0.3rem; flex-wrap: wrap; }
+.facet {
+  border: 1px solid var(--border); background: var(--surface); color: var(--text);
+  border-radius: 999px; padding: 0.15rem 0.5rem; font: inherit; font-size: 0.74rem; cursor: pointer;
+}
+.facet:hover { border-color: var(--accent); color: var(--accent); }
+.facet span { color: var(--muted); margin-left: 0.2rem; }
+
 /* --------------------------------------------------------------- criteria */
 .criteria { display: flex; flex-direction: column; gap: 0.8rem; }
 .panel { border: 1px solid var(--border); border-radius: 12px; background: var(--surface); padding: 0.9rem 1rem; }

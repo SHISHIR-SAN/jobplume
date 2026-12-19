@@ -26,6 +26,36 @@ jobs:
         # pytest.ini scopes collection to the active jobpipeline suite.
         run: pytest -q
 
+  site-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: site
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: site/package-lock.json
+
+      - name: Install deps
+        run: npm ci
+
+      - name: Explore API tests
+        run: node --test test/*.test.mjs
+
+      - name: Build dashboard
+        run: npm run build
+
+  forbid-secrets:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+
       - name: Forbid committed secrets
         run: |
           set -e

@@ -24,6 +24,7 @@ const robots = 'noindex, nofollow'
             Today <span class="pill" id="badge-strong">–</span>
           </button>
           <button class="tab" data-tab="jobs" role="tab" aria-selected="false">All jobs</button>
+          <button class="tab" data-tab="explore" role="tab" aria-selected="false">Explore</button>
           <button class="tab" data-tab="criteria" role="tab" aria-selected="false">Criteria</button>
           <button class="tab" data-tab="runs" role="tab" aria-selected="false">Runs</button>
         </nav>
@@ -111,6 +112,92 @@ const robots = 'noindex, nofollow'
             </table>
           </div>
           <div class="pager" id="jobs-pager"></div>
+        </section>
+
+        <section class="view hidden" id="view-explore" aria-labelledby="explore-title">
+          <div class="view-head">
+            <div>
+              <h1 id="explore-title">Explore</h1>
+              <p class="sub" id="explore-sub">Search every discovered role — any country, worldwide remote, or an aspirational function. Nothing here changes Telegram.</p>
+            </div>
+            <div class="head-actions">
+              <div class="segmented" role="group" aria-label="Explore mode">
+                <button class="seg is-active" data-mode="library">Library</button>
+                <button class="seg" data-mode="live">Live search</button>
+              </div>
+              <button class="btn" id="explore-export">Export CSV</button>
+            </div>
+          </div>
+
+          <form class="filters explore-filters" id="explore-filters">
+            <label class="field grow">
+              <span>Keywords</span>
+              <input type="search" name="q" placeholder="e.g. customer success, data annotator" autocomplete="off" />
+            </label>
+            <label class="field">
+              <span>Country / region</span>
+              <input name="country" list="country-options" placeholder="India, Germany, worldwide" autocomplete="off" />
+              <datalist id="country-options"></datalist>
+            </label>
+            <label class="field">
+              <span>Location text</span>
+              <input name="location" placeholder="city or region" autocomplete="off" />
+            </label>
+            <label class="field">
+              <span>Remote scope</span>
+              <select name="remote">
+                <option value="">Any</option>
+                <option value="worldwide">Worldwide remote</option>
+                <option value="remote">Remote (any)</option>
+                <option value="onsite">Onsite / hybrid</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>Domain</span>
+              <select name="domain"><option value="">Any</option></select>
+            </label>
+            <label class="field">
+              <span>Source</span>
+              <select name="source"><option value="">Any</option></select>
+            </label>
+            <label class="field">
+              <span>Sort</span>
+              <select name="sort">
+                <option value="recent">Newest</option>
+                <option value="score">Score</option>
+                <option value="company">Company</option>
+                <option value="pay">Pay</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>Library scope</span>
+              <select name="scope">
+                <option value="all">Everything (incl. rejected)</option>
+                <option value="tracked">Tracked only</option>
+              </select>
+            </label>
+            <button class="btn btn-primary" type="submit">Search</button>
+          </form>
+
+          <details class="panel explore-functions">
+            <summary>Functions — leave empty to search every function (primary + aspirational)</summary>
+            <div class="check-grid" id="explore-function-checks"></div>
+          </details>
+
+          <div class="facets" id="explore-facets" aria-live="polite"></div>
+
+          <div class="table-wrap">
+            <table class="table" id="explore-table">
+              <thead>
+                <tr>
+                  <th>Role</th><th>Location</th><th>Scope</th><th>Pay</th>
+                  <th>Source</th><th>Age</th><th>Fit</th><th></th>
+                </tr>
+              </thead>
+              <tbody id="explore-body"></tbody>
+            </table>
+          </div>
+          <div class="pager" id="explore-pager"></div>
         </section>
 
         <section class="view hidden" id="view-criteria" aria-labelledby="criteria-title">
